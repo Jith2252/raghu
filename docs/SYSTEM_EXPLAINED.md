@@ -38,5 +38,6 @@ offer a document-grounded chatbot - all in one multi-page Flask website (HTML, C
 - *Why ROC-AUC for selection?* Threshold-independent, robust to mild imbalance.
 - *Why class weights, not SMOTE?* Classes are roughly balanced (53/47).
 - *Why BM25 not embeddings?* Lightweight, no GPU/paid API, fits a small Heroku dyno.
-- *How would you make it early-warning?* Rebuild VLE/assessment features cut at day 30/60/90
-  from the raw tables and compare with this baseline on the same split.
+- *Is it early warning?* The main model is not. The Early Warning page rebuilds features from the raw tables using
+  only data up to day 30/60/90 and compares them with the full-course model on the same held-out students:
+  ROC-AUC 0.79 / 0.84 / 0.87 (best early model) vs about 0.98 (full course).

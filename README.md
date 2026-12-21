@@ -76,9 +76,31 @@ Model Performance page or `reports/` for the values produced by the actual run.*
 - `has_assessment_data` / `has_vle_data` / `first_activity_day` / `last_activity_day` /
   `activity_span_days` mostly reveal whether a student stayed in the course, which is known only
   late. An **ablation** (same model without these features) is reported next to the main results.
-- A true early-warning version needs time-windowed features (e.g. clicks and scores up to day 30/60/90)
-  built from the raw `studentVle` / `studentAssessment` tables. These are not in this repo, so it is
-  listed under future work rather than claimed.
+- **Early-warning experiment (implemented):** `src/early_features.py` rebuilds features from the raw tables using only
+  records dated on or before day 30/60/90, and `src/early_warning.py` compares models on those features with the
+  full-course model on the *same held-out enrolments*. See the next section.
+
+## Early-warning experiment (day 30 / 60 / 90)
+Features use only records dated on or before the cutoff (clicks, active days, submissions, scores, late submissions,
+assessments due vs submitted, 14-day engagement trend, registration timing, demographics). Students who had
+already unregistered by the cutoff are excluded because their outcome is already known. The split is the same
+student-grouped split as the baseline, and no model is selected on the test set.
+
+| Cutoff | Enrolments kept* | Best early model (XGBoost) ROC-AUC / F1 / accuracy | Full-course model on the same held-out enrolments ROC-AUC / F1 / accuracy |
+|---|---|---|---|
+| Day 30 | 27,466 | 0.790 / 0.661 / 0.724 | 0.983 / 0.933 / 0.944 |
+| Day 60 | 26,361 | 0.836 / 0.701 / 0.772 | 0.981 / 0.927 / 0.942 |
+| Day 90 | 25,562 | 0.866 / 0.723 / 0.799 | 0.979 / 0.921 / 0.940 |
+
+\*Enrolments still registered at the cutoff (32,593 in total). Values come from `reports/early_warning.json`, produced
+by the Heroku build. **Reading:** a real early-warning model is clearly useful but much weaker (ROC-AUC 0.79 at day 30,
+0.87 at day 90) than the full-course model (about 0.98), so most of the headline accuracy depends on activity that
+happens after the point where anyone could act. Results are from one split of one dataset.
+
+Rebuilding the early features needs the raw OULAD tables (not in the repo, 450 MB `studentVle.csv`):
+download them from the [UCI mirror](https://archive.ics.uci.edu/dataset/349/open+university+learning+analytics+dataset)
+into `data/raw/`, then run `python -m src.early_features --raw data/raw --out data/processed`.
+The resulting `data/processed/early_features_day*.csv` files are committed, so Heroku does not need the raw data.
 
 ## 10. SHAP explainability
 `src/explainability.py` computes SHAP values from the saved model (TreeExplainer / LinearExplainer),

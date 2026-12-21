@@ -31,3 +31,10 @@ One row = one enrolment (`code_module` + `code_presentation` + `id_student`). 32
 ## Known caveat
 All assessment and VLE columns aggregate the **whole course**, so predictions are risk
 classification, not early warning.
+
+## Early-warning files - `data/processed/early_features_day{30,60,90}.csv`
+Same enrolment grain and target, but every activity/assessment column uses only records dated on or before the cutoff day.
+Enrolments already unregistered by the cutoff are removed. Extra columns: `clicks_last_14_days`, `clicks_prev_14_days`
+(engagement trend), `assessments_due` (assessments with a due date <= cutoff in that module presentation),
+`assessments_submitted`, `submitted_on_time_window`, `submission_rate`, `has_submissions`.
+Built by `python -m src.early_features` from the raw OULAD tables (`data/raw/`, not committed).

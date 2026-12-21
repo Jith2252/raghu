@@ -29,9 +29,8 @@ in `reports/` and on the app's Model Performance and SHAP pages.
    reflects *outcome-correlated activity*, not advance warning.
 2. **Ablation shows limited drop** (AUC 0.9878 -> 0.9857) because other aggregates
    (`total_clicks`, `weighted_score`, `assessment_count`) carry the same information.
-3. **Not early warning.** A valid early-warning study must rebuild features using only data up to
-   day 30/60/90 from raw `studentVle` and `studentAssessment`, and compare with this baseline on the
-   same grouped split. The raw tables are not in this repository.
+3. **Not early warning.** The main model uses full-course aggregates. The separate early-warning experiment below
+   rebuilds features using only data up to day 30/60/90 and compares them on the same held-out students.
 4. **Generalisation.** One dataset (OULAD), one random grouped split; no fairness audit or
    probability calibration yet.
 5. `weighted_score` is a partial weighted score, not a grade.
@@ -39,3 +38,22 @@ in `reports/` and on the app's Model Performance and SHAP pages.
 ## Recommendation engine validity
 Thresholds are cohort percentiles (e.g. lowest quarter of clicks). Recommendations are study-support
 suggestions and have not been validated for their effect on student outcomes.
+
+## Early-warning experiment (time-windowed features)
+Implemented in `src/early_features.py` (pandas only) and `src/early_warning.py`. All features use records dated
+<= cutoff; students unregistered by the cutoff are excluded (5,127 / 6,232 / 7,031 of 32,593 at day 30 / 60 / 90).
+Same student-grouped split (seed 42); the full-course model is evaluated on exactly the same held-out enrolments.
+
+| Cutoff | Enrolments kept* | Best early model (XGBoost) ROC-AUC / F1 / accuracy | Full-course model on the same held-out enrolments ROC-AUC / F1 / accuracy |
+|---|---|---|---|
+| Day 30 | 27,466 | 0.790 / 0.661 / 0.724 | 0.983 / 0.933 / 0.944 |
+| Day 60 | 26,361 | 0.836 / 0.701 / 0.772 | 0.981 / 0.927 / 0.942 |
+| Day 90 | 25,562 | 0.866 / 0.723 / 0.799 | 0.979 / 0.921 / 0.940 |
+
+Per-model results (ROC-AUC, held-out students): day 30 LR 0.777, RF 0.785, XGB 0.790; day 60 LR 0.826, RF 0.834,
+XGB 0.836; day 90 LR 0.852, RF 0.865, XGB 0.866. Full details: `reports/early_warning.json` and the Early Warning page.
+
+**Interpretation.** Performance rises with more observed days but stays well below the full-course model, which
+means the full-course accuracy partly reflects outcome-correlated activity that occurs later. Leakage checks
+(unit tests plus an independent recomputation of one student's day-30 clicks from the raw file: 591 clicks by day 30
+vs 1,492 full course) confirm no post-cutoff data is used. Limits: one dataset, one split, no calibration or fairness audit.

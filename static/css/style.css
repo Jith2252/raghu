@@ -185,3 +185,12 @@ canvas,img,svg,video{max-width:100%}
   .btn{padding:.65rem 1rem}.row>*{min-width:100%}
   .container{padding:0 14px}
 }
+
+/* ---------- nav: keep links on one line, collapse to a menu before they crowd ---------- */
+.brand{white-space:nowrap}
+.nav ul a{white-space:nowrap;padding:.45rem .65rem;font-size:.9rem}
+@media(max-width:1200px){
+  .nav ul{display:none;position:absolute;top:64px;left:0;right:0;background:#fff;flex-direction:column;
+    padding:10px 20px;border-bottom:1px solid var(--line);box-shadow:0 8px 16px rgba(11,37,69,.08)}
+  .nav ul.open{display:flex} .burger{display:block}
+}
