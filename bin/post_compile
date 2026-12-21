@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Runs on Heroku after dependencies are installed (slug build, Linux).
+# Trains the models and writes reports so the app starts with ready artifacts.
+set -e
+echo "-----> Training models (src.model_training)"
+python -m src.model_training
+echo "-----> Running test suite (non-fatal)"
+pip install -q pytest
+python -m pytest -q tests || echo "WARNING: some tests failed - see output above"

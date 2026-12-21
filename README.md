@@ -1,0 +1,129 @@
+# Intelligent Academic Risk Prediction and Student Support Assistant
+
+M.Tech project: machine-learning risk classification, SHAP explanations, rule-based support
+recommendations and a RAG assistant, delivered as a Streamlit app deployable on Heroku.
+
+> **Scope statement.** The model performs **academic risk classification using full-course
+> aggregate features**. It is *not* a genuine early-warning system, because assessment and VLE
+> aggregates include activity from the whole course. See [Methodology](#methodology-and-limitations).
+
+## 1. Problem statement
+Students who fail or withdraw are often identified too late. This project builds a tool that
+classifies enrolments as **High Risk** (Fail/Withdrawn) or **Low Risk** (Pass/Distinction),
+explains *why*, and suggests study-support actions.
+
+## 2. Objectives
+1. Build and compare Logistic Regression, Random Forest and XGBoost classifiers.
+2. Explain predictions globally and per student with SHAP.
+3. Turn the explained risk factors into support recommendations.
+4. Answer student questions from institutional documents (RAG), without inventing policy.
+5. Provide an interactive dashboard and deploy it on Heroku.
+
+## 3. Dataset
+[Open University Learning Analytics Dataset (OULAD)](https://analyse.kmi.open.ac.uk/open_dataset).
+One row = one **enrolment** (`code_module` + `code_presentation` + `id_student`), 32,593 rows,
+28,785 distinct students (students can enrol more than once). Target `risk_level` is derived from
+`final_result` (Pass/Distinction -> Low Risk, Fail/Withdrawn -> High Risk).
+Processed files are in `data/processed/`; the raw OULAD tables are not included.
+
+## 4. Architecture
+```mermaid
+flowchart LR
+  A[OULAD raw tables] --> B[Notebooks 01-04: cleaning, features, merge]
+  B --> C[(master_dataset.csv)]
+  C --> D[model_training.py: grouped split, 3 models, CV, evaluation]
+  D --> E[models/best_model.joblib + reports/]
+  E --> F[Streamlit app.py]
+  C --> F
+  F --> G[prediction.py]
+  F --> H[explainability.py - SHAP]
+  H --> I[recommendations.py]
+  J[knowledge_base/ documents] --> K[rag_assistant.py - BM25 retrieval] --> F
+```
+
+## 5. Technology stack
+Python 3.12, pandas, scikit-learn, XGBoost (optional), SHAP, Streamlit, Plotly, Matplotlib,
+pypdf, joblib, pytest. Heroku (Python buildpack).
+
+## 6. Data preprocessing
+Notebook 02 keeps the enrolment grain, fills `imd_band` with `Unknown` and drops `final_result`.
+Inside the model pipeline (fitted on training data only): median imputation + standard scaling
+for numeric columns, most-frequent imputation + one-hot encoding (unseen categories ignored)
+for categorical columns. `id_student` is never a feature.
+
+## 7. Feature engineering
+Notebook 03/04: assessment (average/max/min/std score, count, `weighted_score`, late and banked
+counts), registration (`registration_days_before_start`, missing flag) and VLE engagement
+(clicks, interactions, active days, unique sites, first/last activity day, span). Missing
+assessment/VLE data means *no recorded activity*, so counts are 0 and availability flags are added.
+`date_unregistration` is excluded because it would leak the outcome.
+
+## 8. Machine learning algorithms
+Logistic Regression (baseline), Random Forest, XGBoost (skipped automatically if its native
+library cannot load). Class imbalance (about 53% High / 47% Low) is handled with balanced class weights.
+Train/test split is a **grouped split by `id_student`** (seed 42, 80/20) so no student appears in both.
+Model selection uses 3-fold grouped CV ROC-AUC on the training set only.
+
+## 9. Model evaluation
+Accuracy, precision, recall, F1, ROC-AUC, confusion matrix and classification report are computed
+on held-out students by `python -m src.model_training` and written to `reports/`
+(`metrics.json`, `model_comparison.csv`, plots). **No figures are quoted here; open the app's
+Model Performance page or `reports/` for the values produced by the actual run.**
+
+## Methodology and limitations
+- `weighted_score` = sum of `score x assessment weight / 100` over *submitted* assessments. It is a
+  partial weighted score (can exceed 100), **not** the final course grade.
+- `has_assessment_data` / `has_vle_data` / `first_activity_day` / `last_activity_day` /
+  `activity_span_days` mostly reveal whether a student stayed in the course, which is known only
+  late. An **ablation** (same model without these features) is reported next to the main results.
+- A true early-warning version needs time-windowed features (e.g. clicks and scores up to day 30/60/90)
+  built from the raw `studentVle` / `studentAssessment` tables. These are not in this repo, so it is
+  listed under future work rather than claimed.
+
+## 10. SHAP explainability
+`src/explainability.py` computes SHAP values from the saved model (TreeExplainer / LinearExplainer),
+aggregates one-hot columns back to the original feature, and reports which features push a
+student's P(High Risk) up or down. Global plots are in `reports/`.
+
+## 11. Recommendation engine
+`src/recommendations.py` maps *measured* weaknesses (percentile-based thresholds on the real data)
+to study-support actions (practice assessments, planning, regular VLE use, consistent schedule,
+workload). A suggestion is tagged "supported by model explanation" when the related feature has a
+positive SHAP contribution for that student. Suggestions are not diagnoses.
+
+## 12. RAG assistant
+`src/rag_assistant.py`: ingest `.txt/.md/.pdf` from `knowledge_base/`, chunk (120 words, 30 overlap),
+BM25 retrieval, extractive answer with sources. If `ANTHROPIC_API_KEY` is set, the passages are
+sent to an LLM instructed to answer only from them. Unanswerable questions return
+"not found"; an empty folder is reported as an empty knowledge base. **The knowledge base ships
+empty: add your institution's real documents.**
+
+## 13. Screenshots
+_To be added after the first deployment (not included, to avoid fabricated images)._
+
+## 14. Local installation
+```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python -m src.model_training        # trains models, writes models/ and reports/
+streamlit run app.py
+python -m pytest tests
+```
+
+## 15. Heroku deployment
+```bash
+heroku login
+heroku create <app-name>
+heroku config:set ADMIN_PASSWORD=<choose>        # optional: ANTHROPIC_API_KEY=<key>
+git push heroku main
+heroku logs --tail
+```
+- `.python-version` pins Python 3.12 (the `runtime.txt` file is deprecated).
+- `Procfile` binds Streamlit to `0.0.0.0:$PORT`.
+- `bin/post_compile` trains the models during the build, so artifacts exist at runtime
+  (the dyno filesystem is ephemeral; Heroku has no free dynos, so check current pricing).
+
+## 16. Future enhancements
+Time-windowed early-warning features and fair comparison with this baseline; probability
+calibration; fairness analysis across demographic groups; vector-embedding retrieval; persistent
+storage for uploads/knowledge base; authentication.
