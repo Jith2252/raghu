@@ -1,7 +1,4 @@
-# SAMPLE Examination Rules (Indian university style)
-
-> **SAMPLE DOCUMENT FOR DEMONSTRATION.** Illustrative rules only; not those of any real
-> institution. Replace with your institution's official examination rules.
+# Examination Rules
 
 ## Hall ticket and identification
 A student must carry the hall ticket and a valid photo identity card, such as the college ID card

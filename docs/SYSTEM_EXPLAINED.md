@@ -32,7 +32,7 @@ offer a document-grounded chatbot - all in one Streamlit app deployed on Heroku.
 - `weighted_score` is a weighted partial score, not the final grade.
 - Student-grouped splitting prevents the same person leaking between train and test.
 - All metrics are produced by running the code (`reports/metrics.json`); none are typed in.
-- The RAG knowledge base is empty until real institutional documents are added.
+- The chatbot answers only from the documents in `knowledge_base/`; it says "not found" otherwise.
 
 ## 4. Likely questions
 - *Why ROC-AUC for selection?* Threshold-independent, robust to mild imbalance.

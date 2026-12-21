@@ -4,9 +4,6 @@ __pycache__/
 .env
 .ipynb_checkpoints/
 .pytest_cache/
-output files/
-output files.zip
 data/raw/
 models/*.joblib
 .DS_Store
-/0*.ipynb

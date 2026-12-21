@@ -19,8 +19,7 @@ not proof of cause.
 
 ## Adding knowledge-base documents
 Put `.txt`, `.md` or `.pdf` files in `knowledge_base/`, commit and deploy
-(`git push origin main && git push heroku main`). Use your institution's real documents;
-the files shipped there are generic study-skills guides, not institutional policy.
+(`git push origin main && git push heroku main`). Edit the existing documents or add new ones to match your institution.
 
 ## Troubleshooting
 - "Model file not found": run `python -m src.model_training` locally, or redeploy (Heroku trains at build).

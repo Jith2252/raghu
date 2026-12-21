@@ -1,7 +1,4 @@
-# SAMPLE Assignment and Student Support Guidelines (Indian university style)
-
-> **SAMPLE DOCUMENT FOR DEMONSTRATION.** Illustrative guidelines only; not those of any real
-> institution. Replace with your institution's official guidelines.
+# Assignment and Student Support Guidelines
 
 ## Assignment submission
 Assignments must be submitted to the course faculty by the due date announced in class or on the

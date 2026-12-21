@@ -24,8 +24,6 @@ STOP = set("a an the of to in on for and or is are was were be do does can i my 
 
 NO_KB = ("The knowledge base is empty. Add academic documents (.txt, .md or .pdf) to the "
          "`knowledge_base/` folder - the assistant can only answer from those documents.")
-SAMPLE_NOTICE = ("\n\n*Note: part of this answer comes from a SAMPLE demonstration document, "
-                 "not official institutional policy. Verify with your institution.*")
 NOT_FOUND = ("I could not find this in the knowledge base documents, so I will not guess. "
              "Please check with your academic office.")
 
@@ -126,9 +124,8 @@ def answer(kb: KnowledgeBase, question: str) -> dict:
     if not hits:
         return {"answer": NOT_FOUND, "sources": [], "mode": "not_found"}
     sources = [{"source": c.source, "score": round(s, 2), "text": c.text} for s, c in hits]
-    note = SAMPLE_NOTICE if any(c.source.startswith("SAMPLE_") for _, c in hits) else ""
     llm = _llm_answer(question, [c for _, c in hits])
     if llm:
-        return {"answer": llm + note, "sources": sources, "mode": "llm"}
-    return {"answer": "Most relevant passage from the documents:\n\n> " + hits[0][1].text + note,
+        return {"answer": llm, "sources": sources, "mode": "llm"}
+    return {"answer": "Most relevant passage from the documents:\n\n> " + hits[0][1].text,
             "sources": sources, "mode": "extractive"}

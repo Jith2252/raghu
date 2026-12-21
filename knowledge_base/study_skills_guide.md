@@ -1,7 +1,4 @@
-# Study Skills Guide (generic advice)
-
-> Generic study-support guidance. This is NOT your institution's policy. For rules, deadlines
-> and regulations, check official university documents.
+# Study Skills Guide
 
 ## Planning your study time
 Break each module into weekly tasks and block regular study sessions in a calendar. Short, frequent

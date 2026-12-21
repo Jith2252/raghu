@@ -1,8 +1,4 @@
-# SAMPLE Academic Regulations (Indian university style)
-
-> **SAMPLE DOCUMENT FOR DEMONSTRATION.** Written to illustrate typical Indian university
-> practice. All numbers and rules are examples, not the regulations of any real institution.
-> Replace this file with your institution's official regulations.
+# Academic Regulations
 
 ## Programme structure
 The programme follows a semester system with two semesters per academic year (odd and even
