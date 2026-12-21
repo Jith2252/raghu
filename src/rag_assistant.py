@@ -18,12 +18,14 @@ KB_DIR = ROOT / "knowledge_base"
 SUPPORTED = {".txt", ".md", ".pdf"}
 IGNORED = {"readme.md"}
 MIN_SCORE = 1.0  # below this the question is treated as not covered by the documents
-MIN_COVERAGE = 0.5  # share of the question's key terms a passage must contain
+MIN_COVERAGE = 0.5  # share of the question's key terms a passage must contain (and >= 2 terms)
 STOP = set("a an the of to in on for and or is are was were be do does can i my me you your what how "
            "when where which with at by from it this that as if about".split())
 
 NO_KB = ("The knowledge base is empty. Add academic documents (.txt, .md or .pdf) to the "
          "`knowledge_base/` folder - the assistant can only answer from those documents.")
+SAMPLE_NOTICE = ("\n\n*Note: part of this answer comes from a SAMPLE demonstration document, "
+                 "not official institutional policy. Verify with your institution.*")
 NOT_FOUND = ("I could not find this in the knowledge base documents, so I will not guess. "
              "Please check with your academic office.")
 
@@ -35,8 +37,16 @@ class Chunk:
     tokens: list
 
 
+def _stem(t: str) -> str:
+    """Very light suffix stripping so 'submissions'/'submission' and 'calculated'/'calculate' match."""
+    for suf in ("ing", "ed", "es", "s"):
+        if t.endswith(suf) and len(t) - len(suf) >= 4:
+            return t[:-len(suf)]
+    return t
+
+
 def tokenize(text: str) -> list[str]:
-    return [t for t in re.findall(r"[a-z0-9]+", text.lower()) if t not in STOP]
+    return [_stem(t) for t in re.findall(r"[a-z0-9]+", text.lower()) if t not in STOP]
 
 
 def extract_text(path: Path) -> str:
@@ -81,8 +91,9 @@ class KnowledgeBase:
                     (tf[t] + k1 * (1 - b + b * len(c.tokens) / self.avgdl)) for t in q if t in tf)
             # Coverage guard: a passage matching only one word of a multi-word question
             # is not an answer, so it is dropped rather than shown as one.
-            coverage = sum(t in tf for t in set(q)) / len(set(q)) if q else 0
-            if s > 0 and coverage >= MIN_COVERAGE:
+            matched = sum(t in tf for t in set(q))
+            coverage = matched / len(set(q)) if q else 0
+            if s > 0 and coverage >= MIN_COVERAGE and matched >= min(2, len(set(q))):
                 scored.append((s, c))
         return sorted(scored, key=lambda x: -x[0])[:k]
 
@@ -115,8 +126,9 @@ def answer(kb: KnowledgeBase, question: str) -> dict:
     if not hits:
         return {"answer": NOT_FOUND, "sources": [], "mode": "not_found"}
     sources = [{"source": c.source, "score": round(s, 2), "text": c.text} for s, c in hits]
+    note = SAMPLE_NOTICE if any(c.source.startswith("SAMPLE_") for _, c in hits) else ""
     llm = _llm_answer(question, [c for _, c in hits])
     if llm:
-        return {"answer": llm, "sources": sources, "mode": "llm"}
-    return {"answer": "Most relevant passage from the documents:\n\n> " + hits[0][1].text,
+        return {"answer": llm + note, "sources": sources, "mode": "llm"}
+    return {"answer": "Most relevant passage from the documents:\n\n> " + hits[0][1].text + note,
             "sources": sources, "mode": "extractive"}

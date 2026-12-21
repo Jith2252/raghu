@@ -35,3 +35,10 @@ def test_partial_keyword_match_is_not_an_answer(tmp_path):
     (tmp_path / "exams.txt").write_text("Students must bring photo identification to the examination exam hall.")
     res = rag.answer(rag.KnowledgeBase(tmp_path), "What is the exam retake fee?")
     assert res["mode"] == "not_found"
+
+
+def test_sample_documents_are_flagged(tmp_path, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    (tmp_path / "SAMPLE_rules.md").write_text("Minimum attendance required for examination eligibility is 75 percent.")
+    res = rag.answer(rag.KnowledgeBase(tmp_path), "What attendance is required for examination eligibility?")
+    assert "SAMPLE" in res["answer"]
