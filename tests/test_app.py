@@ -12,8 +12,15 @@ from src.preprocessing import ROOT  # noqa: E402
 APP = str(ROOT / "app.py")  # absolute path: tests may run from any working directory
 
 
+def test_overview_is_default_page():
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    assert not at.exception
+    assert any("Enrolment records" in m.label for m in at.metric)
+
+
 def test_dashboard_renders_without_exception():
     at = AppTest.from_file(APP, default_timeout=60).run()
+    at.sidebar.radio[0].set_value("Dashboard").run()
     assert not at.exception
     assert any("Total enrollment" in m.label for m in at.metric)
 
