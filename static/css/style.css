@@ -194,3 +194,5 @@ canvas,img,svg,video{max-width:100%}
     padding:10px 20px;border-bottom:1px solid var(--line);box-shadow:0 8px 16px rgba(11,37,69,.08)}
   .nav ul.open{display:flex} .burger{display:block}
 }
+
+.brand{margin-right:20px}
