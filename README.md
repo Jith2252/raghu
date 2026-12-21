@@ -153,9 +153,9 @@ heroku logs --tail
   (the dyno filesystem is ephemeral; Heroku has no free dynos, so check current pricing).
 
 ## 16. Future enhancements
-Time-windowed early-warning features and fair comparison with this baseline; probability
-calibration; fairness analysis across demographic groups; vector-embedding retrieval; persistent
-storage for uploads/knowledge base; authentication.
+Richer early-warning models (sequence/trend features, more cutoffs such as day 15 and 120, repeated
+splits for confidence intervals); probability calibration; fairness analysis across demographic groups;
+vector-embedding retrieval; persistent storage for uploads/knowledge base; user authentication.
 
 ## Documentation
 - [System walkthrough for supervisor](docs/SYSTEM_EXPLAINED.md)
