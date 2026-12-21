@@ -57,7 +57,7 @@ api('/api/models').then(({metrics: m, importance}) => {
     options: {parsing: false, scales: {x: {type: 'linear', min: 0, max: 1, title: {display: true, text: 'False positive rate'}},
       y: {min: 0, max: 1, title: {display: true, text: 'True positive rate'}}}, plugins: {legend: {position: 'bottom'}}}});
   const imp = importance.slice().reverse();
-  chart('imp', {type: 'bar', data: {labels: imp.map(r => r.feature), datasets: [{data: imp.map(r => r.mean_abs_shap), backgroundColor: COL.navy, borderRadius: 4}]},
+  chart('imp', {type: 'bar', data: {labels: imp.map(r => label(r.feature)), datasets: [{data: imp.map(r => r.mean_abs_shap), backgroundColor: COL.navy, borderRadius: 4}]},
     options: {indexAxis: 'y', plugins: {legend: {display: false}}}});
   const a = m.ablation_without_late_knowledge_features;
   $('#abl').innerHTML = `<b>${esc(a.model)}</b> retrained without <code>${a.removed_features.map(esc).join(', ')}</code>:

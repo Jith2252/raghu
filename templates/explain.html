@@ -28,7 +28,7 @@
 <script>
 api('/api/models').then(({importance}) => {
   const imp = importance.slice().reverse();
-  chart('imp', {type: 'bar', data: {labels: imp.map(r => r.feature), datasets: [{data: imp.map(r => r.mean_abs_shap), backgroundColor: COL.navy, borderRadius: 4}]},
+  chart('imp', {type: 'bar', data: {labels: imp.map(r => label(r.feature)), datasets: [{data: imp.map(r => r.mean_abs_shap), backgroundColor: COL.navy, borderRadius: 4}]},
     options: {indexAxis: 'y', plugins: {legend: {display: false}}, scales: {x: {title: {display: true, text: 'Mean |SHAP|'}}}}});
 }).catch(() => {});
 async function run(i) {

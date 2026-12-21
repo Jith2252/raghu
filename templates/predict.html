@@ -30,11 +30,15 @@
         <div class="chart"><canvas id="shap"></canvas></div><div id="factors"></div></div>
     </div>
     <div class="card" style="margin-top:18px"><h3>Suggested support</h3><div id="recs"></div></div>
+    <details class="card" style="margin-top:18px"><summary><b>What do these terms mean?</b></summary>
+      <div class="table-wrap" id="glossary" style="margin-top:10px"></div></details>
   </div>
 </section>
 {% endblock %}
 {% block scripts %}
 <script>
+$('#glossary').innerHTML = '<table><tr><th>Term</th><th>Meaning</th></tr>' + Object.values(FEATURE_INFO).map(([n, d]) =>
+  `<tr><td><b>${esc(n)}</b></td><td>${esc(d)}</td></tr>`).join('') + '</table>';
 const els = {sid: $('#sid'), enrol: $('#enrol'), wrap: $('#enrol-wrap'), err: $('#err'), go: $('#go'), result: $('#result')};
 ['11391', '74372', '45462', '65002'].forEach(id => $('#examples').insertAdjacentHTML('beforeend',
   `<button type="button" class="chip" data-id="${id}">${id}</button> `));

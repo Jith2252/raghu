@@ -77,9 +77,9 @@ async function load() {
     options: {plugins: {legend: {position: 'bottom'}}, scales: {x: {stacked: true, title: {display: true, text: 'Average score'}}, y: {stacked: true}}}});
   // d.engagement is {feature: {risk_level: mean}}
   const eng = d.engagement, f = (k, lvl) => eng[k][lvl] === undefined ? '-' : fmt(eng[k][lvl]);
-  $('#t-eng').innerHTML = table(Object.keys(eng).map(k => [k.replace(/_/g, ' '), f(k, 'High Risk'), f(k, 'Low Risk')]), ['High Risk', 'Low Risk']);
+  $('#t-eng').innerHTML = table(Object.keys(eng).map(k => [label(k), f(k, 'High Risk'), f(k, 'Low Risk')]), ['High Risk', 'Low Risk']);
   const a = d.assessment, ak = Object.keys(a);
-  $('#t-ass').innerHTML = table(Object.keys(a[ak[0]]).map(s => [s, ...ak.map(k => a[k][s])]), ak.map(k => k.replace(/_/g, ' ')));
+  $('#t-ass').innerHTML = table(Object.keys(a[ak[0]]).map(s => [s, ...ak.map(k => a[k][s])]), ak.map(k => label(k)));
 }
 Object.values(sel).forEach(s => s.addEventListener('change', load));
 $('#reset').addEventListener('click', () => { Object.values(sel).forEach(s => s.value = ''); load(); });
