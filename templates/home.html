@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <span class="badge">M.TECH PROJECT &middot; MACHINE LEARNING &middot; EXPLAINABLE AI &middot; RAG</span>
+    <h1>Know which students need support, and why.</h1>
+    <p class="lead">An academic analytics platform that classifies enrolment risk from learning-activity data,
+      explains every prediction with SHAP, recommends targeted support and answers student questions from
+      institutional documents.</p>
+    <div class="actions">
+      <a class="btn teal" href="/predict">Try risk prediction</a>
+      <a class="btn ghost" href="/dashboard">Open dashboard</a>
+    </div>
+  </div>
+</section>
+
+<section class="container hero-stats">
+  <div class="grid g4" id="stats">
+    <div class="card stat"><span class="l">Enrolment records</span><span class="v skeleton">&nbsp;</span></div>
+    <div class="card stat"><span class="l">Distinct students</span><span class="v skeleton">&nbsp;</span></div>
+    <div class="card stat"><span class="l">Best model</span><span class="v skeleton">&nbsp;</span></div>
+    <div class="card stat"><span class="l">Held-out ROC-AUC</span><span class="v skeleton">&nbsp;</span></div>
+  </div>
+</section>
+
+<section class="block container">
+  <h2 class="center">What the platform does</h2>
+  <p class="center muted">Everything runs on the processed OULAD dataset and models trained on this site's server.</p>
+  <div class="grid g3" style="margin-top:22px">
+    <div class="card lift"><div class="icon">&#128202;</div><h3>Risk analytics</h3>
+      <p>Explore risk across modules, age bands and education levels, with engagement and assessment statistics.</p>
+      <a href="/dashboard">Open dashboard &rarr;</a></div>
+    <div class="card lift"><div class="icon">&#129504;</div><h3>Prediction with reasons</h3>
+      <p>Search a student ID to see the predicted probability, the SHAP factors behind it and a support plan.</p>
+      <a href="/predict">Predict risk &rarr;</a></div>
+    <div class="card lift"><div class="icon">&#129302;</div><h3>Support assistant</h3>
+      <p>Ask about attendance, examinations, grading and study support. Answers cite their source documents.</p>
+      <a href="/assistant">Ask a question &rarr;</a></div>
+    <div class="card lift"><div class="icon">&#128200;</div><h3>Transparent evaluation</h3>
+      <p>Three models compared on held-out students with confusion matrices, ROC curves and an ablation study.</p>
+      <a href="/models">View performance &rarr;</a></div>
+    <div class="card lift"><div class="icon">&#128269;</div><h3>Explainability</h3>
+      <p>Global SHAP importance and per-student explanations show what drives the model.</p>
+      <a href="/explainability">See explanations &rarr;</a></div>
+    <div class="card lift"><div class="icon">&#128228;</div><h3>Batch scoring</h3>
+      <p>Administrators can upload a CSV, have its columns validated, and download predictions.</p>
+      <a href="/upload">Upload data &rarr;</a></div>
+  </div>
+</section>
+
+<section class="block container steps">
+  <h2 class="center">How it works</h2>
+  <div class="grid g4" style="margin-top:22px">
+    <div class="card"><div class="num">1</div><h3>Prepare data</h3><p class="small">OULAD tables cleaned and merged into one row per enrolment.</p></div>
+    <div class="card"><div class="num">2</div><h3>Train models</h3><p class="small">Logistic Regression, Random Forest and XGBoost with student-grouped evaluation.</p></div>
+    <div class="card"><div class="num">3</div><h3>Explain</h3><p class="small">SHAP attributes each prediction to the features behind it.</p></div>
+    <div class="card"><div class="num">4</div><h3>Support</h3><p class="small">Recommendations are tied to the student's measured activity.</p></div>
+  </div>
+  <div class="notice" style="margin-top:22px"><b>Scope:</b> features summarise the whole course, so this is academic
+    risk classification, not a genuine early-warning system. See <a href="/about">Methodology</a>.</div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+api('/api/overview').then(o => {
+  const set = (i, v) => { const el = $$('#stats .v')[i]; el.classList.remove('skeleton'); el.textContent = v; };
+  set(0, fmt(o.records)); set(1, fmt(o.students));
+  set(2, o.best_model || 'n/a'); set(3, o.roc_auc ? o.roc_auc.toFixed(3) : 'n/a');
+}).catch(() => {});
+</script>
+{% endblock %}

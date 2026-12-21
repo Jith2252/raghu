@@ -4,7 +4,7 @@
 We take the OULAD dataset, build one row per student enrolment with demographic, registration,
 assessment and VLE-engagement features, train classifiers to label the enrolment High/Low Risk,
 explain each prediction with SHAP, convert the explained factors into support suggestions, and
-offer a document-grounded chatbot - all in one Streamlit app deployed on Heroku.
+offer a document-grounded chatbot - all in one multi-page Flask website (HTML, CSS, JavaScript front end) deployed on Heroku.
 
 ## 2. Workflow
 1. **Data preparation (notebooks 01-04).** Explore OULAD, build the target `risk_level`
@@ -22,7 +22,7 @@ offer a document-grounded chatbot - all in one Streamlit app deployed on Heroku.
    by a positive SHAP contribution is flagged.
 6. **Chatbot (`src/rag_assistant.py`).** Question -> BM25 search over document chunks -> answer
    from the best passages with sources; refuses when nothing relevant exists.
-7. **App (`app.py`).** Seven pages: Dashboard, Prediction, Model Performance, SHAP,
+7. **Website (`app.py`, `templates/`, `static/`).** Flask serves eight pages (Home, Dashboard, Risk Prediction, Model Performance, Explainability, Assistant, Upload, About) and a JSON API; Chart.js draws the charts.
    Recommendations, Chatbot, Dataset Upload (password protected, validates columns).
 
 ## 3. Points to state honestly (these strengthen the thesis)

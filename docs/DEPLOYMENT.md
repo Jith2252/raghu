@@ -2,7 +2,7 @@
 
 - App: `raghu-iarp` (team jcb7, region eu, stack heroku-24), Basic dyno.
 - Python pinned by `.python-version` (3.12); `runtime.txt` is deprecated by Heroku.
-- `Procfile`: `streamlit run app.py --server.port=$PORT --server.address=0.0.0.0 --server.headless=true`
+- `Procfile`: `gunicorn app:app --workers 1 --threads 4 --timeout 120 --preload` (Gunicorn binds to `$PORT`)
 - `bin/post_compile`: trains the models, then runs the tests (non-fatal) during the build, so
   `models/` and `reports/` exist in the slug. The dyno filesystem is ephemeral; anything written at
   runtime (uploads, extra knowledge-base files) is lost on restart.

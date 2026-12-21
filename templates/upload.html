@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Upload{% endblock %}
+{% block content %}
+<div class="page-head"><div class="container"><h1>Dataset Upload</h1>
+  <p>Authorised users can validate a CSV against the expected schema and score it in bulk. Nothing is stored on the server.</p></div></div>
+<section class="block container">
+  <div class="card">
+    <form id="f">
+      <div class="grid g2">
+        <div><label for="pw">Admin password</label><input id="pw" type="password" autocomplete="current-password" required></div>
+        <div><label for="file">CSV file (same columns as master_dataset.csv)</label><input id="file" type="file" accept=".csv" required></div>
+      </div>
+      <p><button class="btn" id="go" type="submit">Validate and score</button></p>
+    </form>
+    <div id="msg" class="hidden"></div>
+  </div>
+  <div id="res" class="card hidden" style="margin-top:18px">
+    <div class="grid g3"><div class="stat"><span class="l">Rows</span><span class="v" id="n"></span></div>
+      <div class="stat high"><span class="l">Predicted high risk</span><span class="v" id="h"></span></div>
+      <div class="stat low"><span class="l">Predicted low risk</span><span class="v" id="l"></span></div></div>
+    <p><button class="btn teal" id="dl" type="button">Download full predictions (CSV)</button></p>
+    <div class="table-wrap" id="prev"></div>
+    <p class="small muted">Preview shows the first 100 rows.</p>
+  </div>
+  <div class="card" style="margin-top:18px"><h3>Required columns</h3><p class="small muted" id="cols">Shown if validation fails.</p></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const box = (cls, html) => { const m = $('#msg'); m.className = 'notice ' + cls; m.style.marginTop = '12px'; m.innerHTML = html; };
+function form() { const fd = new FormData(); fd.append('password', $('#pw').value); fd.append('file', $('#file').files[0]); return fd; }
+$('#f').addEventListener('submit', async e => {
+  e.preventDefault(); $('#go').disabled = true; $('#res').classList.add('hidden'); $('#msg').className = 'hidden';
+  try {
+    const d = await api('/api/upload', {method: 'POST', body: form()});
+    box('ok', `Valid file: ${fmt(d.rows)} rows scored.`);
+    $('#n').textContent = fmt(d.rows); $('#h').textContent = fmt(d.high); $('#l').textContent = fmt(d.low);
+    const cols = Object.keys(d.preview[0] || {});
+    $('#prev').innerHTML = '<table><tr>' + cols.map(c => `<th>${esc(c)}</th>`).join('') + '</tr>' +
+      d.preview.map(r => '<tr>' + cols.map(c => `<td>${esc(r[c])}</td>`).join('') + '</tr>').join('') + '</table>';
+    $('#res').classList.remove('hidden');
+  } catch (err) {
+    const p = err.data && err.data.problems;
+    box('err', p ? '<b>Validation failed:</b><ul>' + p.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : esc(err.message));
+    if (err.data && err.data.required) $('#cols').textContent = err.data.required.join(', ');
+  } finally { $('#go').disabled = false; }
+});
+$('#dl').addEventListener('click', async () => {
+  const r = await fetch('/api/upload?download=1', {method: 'POST', body: form()});
+  if (!r.ok) return box('err', 'Download failed.');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'predictions.csv'; a.click();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<div class="page-head"><div class="container"><h1>About &amp; Methodology</h1>
+  <p>Problem, data, method and the limits of what this system can claim.</p></div></div>
+<section class="block container">
+  <div class="grid g2">
+    <div class="card"><h3>Problem</h3><p>Students who fail or withdraw are often identified too late. This project classifies enrolments as
+      <b>High Risk</b> (Fail/Withdrawn) or <b>Low Risk</b> (Pass/Distinction), explains why, and suggests support.</p></div>
+    <div class="card"><h3>Data</h3><p>Open University Learning Analytics Dataset (OULAD): 32,593 enrolments from 28,785 students. Each row is one
+      student in one module presentation, combining demographics, registration, assessment and virtual-learning-environment (VLE) activity.</p></div>
+    <div class="card"><h3>Method</h3><p>Preprocessing is fitted on training data only. Logistic Regression, Random Forest and XGBoost are compared using an
+      80/20 split <b>grouped by student</b> (no student appears in both sets) and grouped cross-validation for model selection.</p></div>
+    <div class="card"><h3>Explainability &amp; support</h3><p>SHAP explains each prediction. Recommendations compare the student's measured values
+      with cohort percentiles and are flagged when SHAP shows the related feature raised that student's risk.</p></div>
+    <div class="card"><h3>Assistant</h3><p>Documents in the knowledge base are split into passages and retrieved with BM25. Answers quote the passages and cite
+      their source; if nothing relevant exists the assistant says so instead of guessing.</p></div>
+    <div class="card"><h3>Stack</h3><p>Python, scikit-learn, XGBoost, SHAP, pandas, Flask, Gunicorn, Chart.js, deployed on Heroku.</p></div>
+  </div>
+  <h2 style="margin-top:34px">Limitations</h2>
+  <div class="grid">
+    <div class="notice"><b>Not an early-warning system.</b> Assessment and VLE features aggregate the whole course, so they include activity
+      after any realistic prediction point. High accuracy therefore partly reflects outcome-correlated activity.</div>
+    <div class="notice"><b><code>weighted_score</code> is not a grade.</b> It is the sum of score &times; weight/100 over submitted assessments.</div>
+    <div class="notice"><b>Predictions are probabilities, not certainties.</b> Recommendations are study-support suggestions, not diagnoses.</div>
+    <div class="notice info"><b>Next step:</b> rebuild features using only data up to day 30/60/90 and compare fairly with this baseline.</div>
+  </div>
+</section>
+{% endblock %}

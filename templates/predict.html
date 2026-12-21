@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Risk Prediction{% endblock %}
+{% block content %}
+<div class="page-head"><div class="container"><h1>Student Risk Prediction</h1>
+  <p>Search a student ID to see the predicted risk, the reasons behind it and a suggested support plan.</p></div></div>
+<section class="block container">
+  <div class="notice" style="margin-bottom:18px"><b>Model scope:</b> academic risk classification using full-course aggregate
+    features. It is not a genuine early-warning predictor, because assessment and VLE aggregates include activity from the whole course.</div>
+  <div class="card">
+    <form id="search" class="row">
+      <div><label for="sid">Student ID</label><input id="sid" type="text" inputmode="numeric" placeholder="e.g. 11391" autocomplete="off"></div>
+      <div id="enrol-wrap" class="hidden"><label for="enrol">Module / presentation</label><select id="enrol"></select></div>
+      <button class="btn" type="submit" id="go">Predict risk</button>
+    </form>
+    <div class="chips"><span class="small muted" style="align-self:center">Try:</span><span id="examples"></span></div>
+    <div id="err" class="notice err hidden" style="margin-top:12px"></div>
+  </div>
+
+  <div id="result" class="hidden">
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card center"><h3>Predicted risk</h3><div id="gauge"></div>
+        <div class="verdict" id="verdict"></div>
+        <p class="small muted" id="actual"></p></div>
+      <div class="card"><h3>Student profile</h3><div class="table-wrap" id="info"></div></div>
+    </div>
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card"><h3>Academic &amp; engagement features</h3><div class="table-wrap" id="academic"></div></div>
+      <div class="card"><h3>Why this prediction?</h3>
+        <p class="small muted">SHAP contribution of each feature to this student's probability of High Risk.</p>
+        <div class="chart"><canvas id="shap"></canvas></div><div id="factors"></div></div>
+    </div>
+    <div class="card" style="margin-top:18px"><h3>Suggested support</h3><div id="recs"></div></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const els = {sid: $('#sid'), enrol: $('#enrol'), wrap: $('#enrol-wrap'), err: $('#err'), go: $('#go'), result: $('#result')};
+['11391', '74372', '45462', '65002'].forEach(id => $('#examples').insertAdjacentHTML('beforeend',
+  `<button type="button" class="chip" data-id="${id}">${id}</button> `));
+$('#examples').addEventListener('click', e => { if (e.target.dataset.id) { els.sid.value = e.target.dataset.id; run(0); } });
+$('#search').addEventListener('submit', e => { e.preventDefault(); run(0); });
+els.enrol.addEventListener('change', () => run(els.enrol.value));
+
+async function run(i) {
+  els.err.classList.add('hidden'); els.go.disabled = true; els.go.textContent = 'Analysing...';
+  try {
+    const d = await api(`/api/predict?id=${encodeURIComponent(els.sid.value.trim())}&i=${i}`);
+    els.enrol.innerHTML = d.enrolments.map(e => `<option value="${e.index}">${esc(e.module)} / ${esc(e.presentation)}</option>`).join('');
+    els.enrol.value = d.selected; els.wrap.classList.toggle('hidden', d.enrolments.length < 2);
+    $('#gauge').innerHTML = gaugeSvg(d.probability);
+    const hi = d.predicted === 'High Risk';
+    $('#verdict').innerHTML = `<span class="tag ${hi ? 'high' : 'low'}" style="font-size:1.05rem;padding:.3rem 1rem">${d.predicted}</span>`;
+    $('#actual').textContent = `Recorded outcome in the dataset: ${d.actual}. The black tick on the gauge marks the 50% decision threshold.`;
+    $('#info').innerHTML = kvTable(d.info); $('#academic').innerHTML = kvTable(d.academic);
+    renderShap('shap', d.explanation, 10); $('#factors').innerHTML = topFactors(d.explanation);
+    renderRecs($('#recs'), d.recommendations, d.disclaimer);
+    els.result.classList.remove('hidden');
+  } catch (e) {
+    els.err.textContent = e.message; els.err.classList.remove('hidden'); els.result.classList.add('hidden');
+  } finally { els.go.disabled = false; els.go.textContent = 'Predict risk'; }
+}
+</script>
+{% endblock %}

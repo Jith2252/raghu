@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Model Performance{% endblock %}
+{% block content %}
+<div class="page-head"><div class="container"><h1>Model Performance</h1>
+  <p>Every figure on this page comes from the training run on this server, evaluated on students never seen in training.</p></div></div>
+<section class="block container">
+  <div id="err" class="notice err hidden"></div>
+  <div id="body" class="hidden">
+    <div class="notice info" id="setup"></div>
+    <div class="card" style="margin-top:18px"><h3>Model comparison</h3>
+      <div class="table-wrap"><table id="cmp"></table></div>
+      <p class="small muted">Best model chosen by mean grouped cross-validation ROC-AUC on the training set; the test set is used once for reporting.</p></div>
+    <div class="card" style="margin-top:18px"><h3>Model details</h3>
+      <div class="tabs" id="tabs"></div>
+      <div class="grid g2">
+        <div><h4>Confusion matrix</h4><div id="cm"></div></div>
+        <div><h4>Classification report</h4><pre class="report" id="report"></pre></div>
+      </div></div>
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card"><h3>ROC curves</h3><div class="chart tall"><canvas id="roc"></canvas></div></div>
+      <div class="card"><h3>Feature importance (mean |SHAP|)</h3><div class="chart tall"><canvas id="imp"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:18px"><h3>Ablation study</h3><p id="abl"></p>
+      <div class="notice"><b>Reading this honestly:</b> removing completion/timing features barely changes performance because other
+        full-course aggregates (clicks, scores, counts) carry the same information. A genuine early-warning study needs features cut at day 30/60/90.</div></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const METRICS = ['accuracy', 'precision', 'recall', 'f1', 'roc_auc', 'cv_roc_auc_mean'];
+const NAMES = {accuracy: 'Accuracy', precision: 'Precision', recall: 'Recall', f1: 'F1', roc_auc: 'ROC-AUC', cv_roc_auc_mean: 'CV ROC-AUC'};
+const PAL = [COL.blue, COL.teal, COL.high, COL.warn || '#e8a317'];
+function showModel(m, name) {
+  const r = m.models[name], cm = r.confusion_matrix, mx = Math.max(...cm.flat());
+  const cell = (v, ok) => `<div style="background:${ok ? `rgba(46,158,107,${0.15 + 0.6 * v / mx})` : `rgba(214,69,69,${0.1 + 0.6 * v / mx})`}">${fmt(v)}</div>`;
+  $('#cm').innerHTML = `<div class="cm"><div class="h"></div><div class="h">Pred. Low</div><div class="h">Pred. High</div>
+    <div class="h">Actual Low</div>${cell(cm[0][0], true)}${cell(cm[0][1], false)}
+    <div class="h">Actual High</div>${cell(cm[1][0], false)}${cell(cm[1][1], true)}</div>`;
+  $('#report').textContent = r.classification_report;
+  $$('#tabs .tab').forEach(t => t.classList.toggle('active', t.dataset.n === name));
+}
+api('/api/models').then(({metrics: m, importance}) => {
+  $('#body').classList.remove('hidden');
+  $('#setup').innerHTML = `Evaluated on <b>${fmt(m.n_test)}</b> held-out enrolments from students not present in training
+    (grouped split, seed ${m.seed}). Positive class: <b>${esc(m.positive_class)}</b>. Selected model: <b>${esc(m.best_model)}</b>.`;
+  $('#cmp').innerHTML = '<tr><th>Model</th>' + METRICS.map(k => `<th>${NAMES[k]}</th>`).join('') + '</tr>' +
+    Object.entries(m.models).map(([n, r]) => `<tr class="${n === m.best_model ? 'best' : ''}"><td>${esc(n)}${n === m.best_model ? ' &#9733;' : ''}</td>` +
+      METRICS.map(k => `<td>${r[k].toFixed(4)}</td>`).join('') + '</tr>').join('');
+  $('#tabs').innerHTML = Object.keys(m.models).map(n => `<button class="tab" data-n="${esc(n)}">${esc(n)}</button>`).join('');
+  $('#tabs').addEventListener('click', e => { if (e.target.dataset.n) showModel(m, e.target.dataset.n); });
+  showModel(m, m.best_model);
+  chart('roc', {type: 'line', data: {datasets: [...Object.entries(m.models).map(([n, r], i) => ({
+      label: `${n} (AUC ${r.roc_auc.toFixed(3)})`, data: r.roc_curve.fpr.map((x, j) => ({x, y: r.roc_curve.tpr[j]})),
+      borderColor: PAL[i % 4], pointRadius: 0, borderWidth: 2, tension: 0})),
+      {label: 'Chance', data: [{x: 0, y: 0}, {x: 1, y: 1}], borderColor: '#aab4c2', borderDash: [6, 6], pointRadius: 0}]},
+    options: {parsing: false, scales: {x: {type: 'linear', min: 0, max: 1, title: {display: true, text: 'False positive rate'}},
+      y: {min: 0, max: 1, title: {display: true, text: 'True positive rate'}}}, plugins: {legend: {position: 'bottom'}}}});
+  const imp = importance.slice().reverse();
+  chart('imp', {type: 'bar', data: {labels: imp.map(r => r.feature), datasets: [{data: imp.map(r => r.mean_abs_shap), backgroundColor: COL.navy, borderRadius: 4}]},
+    options: {indexAxis: 'y', plugins: {legend: {display: false}}}});
+  const a = m.ablation_without_late_knowledge_features;
+  $('#abl').innerHTML = `<b>${esc(a.model)}</b> retrained without <code>${a.removed_features.map(esc).join(', ')}</code>:
+    accuracy <b>${a.accuracy.toFixed(3)}</b>, F1 <b>${a.f1.toFixed(3)}</b>, ROC-AUC <b>${a.roc_auc.toFixed(3)}</b>.`;
+}).catch(e => { const x = $('#err'); x.textContent = e.message; x.classList.remove('hidden'); });
+</script>
+{% endblock %}

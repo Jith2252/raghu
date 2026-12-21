@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><div class="container"><h1>Risk Dashboard</h1>
+  <p>Cohort-level view of academic risk, engagement and assessment performance.</p></div></div>
+<section class="block container">
+  <div class="card">
+    <div class="row">
+      <div><label for="f-module">Module</label><select id="f-module"><option value="">All modules</option></select></div>
+      <div><label for="f-pres">Presentation</label><select id="f-pres"><option value="">All presentations</option></select></div>
+      <div><label for="f-gender">Gender</label><select id="f-gender"><option value="">All</option></select></div>
+      <button class="btn outline" id="reset">Reset</button>
+    </div>
+  </div>
+  <div id="empty" class="notice hidden" style="margin-top:16px">No records match these filters.</div>
+  <div id="content">
+    <div class="grid g4" style="margin-top:18px">
+      <div class="card stat"><span class="l">Enrolment records</span><span class="v" id="k-records">-</span></div>
+      <div class="card stat"><span class="l">Distinct students</span><span class="v" id="k-students">-</span></div>
+      <div class="card stat high"><span class="l">High risk</span><span class="v" id="k-high">-</span></div>
+      <div class="card stat low"><span class="l">Low risk</span><span class="v" id="k-low">-</span></div>
+    </div>
+    <p class="small muted" style="margin-top:8px">Risk label from final result: Pass/Distinction = Low Risk, Fail/Withdrawn = High Risk.</p>
+    <div class="grid g2">
+      <div class="card"><h3>Risk distribution</h3><div class="chart"><canvas id="c-dist"></canvas></div></div>
+      <div class="card"><h3>Risk by module</h3><div class="chart"><canvas id="c-module"></canvas></div></div>
+      <div class="card"><h3>High-risk rate by age band</h3><div class="chart"><canvas id="c-age"></canvas></div></div>
+      <div class="card"><h3>High-risk rate by prior education</h3><div class="chart"><canvas id="c-edu"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:18px"><h3>Average assessment score distribution</h3>
+      <p class="small muted">Students with at least one submitted assessment.</p>
+      <div class="chart tall"><canvas id="c-hist"></canvas></div></div>
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card"><h3>Engagement (VLE), mean by risk level</h3><div class="table-wrap" id="t-eng"></div></div>
+      <div class="card"><h3>Assessment statistics</h3><div class="table-wrap" id="t-ass"></div>
+        <p class="small muted"><code>weighted_score</code> = sum of score &times; weight/100 over submitted assessments; a partial
+        weighted score, not the final course grade.</p></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const sel = {module: $('#f-module'), presentation: $('#f-pres'), gender: $('#f-gender')};
+let ready = false;
+function fillOptions(opts) {
+  if (ready) return; ready = true;
+  for (const k in sel) opts[k].forEach(v => sel[k].insertAdjacentHTML('beforeend', `<option>${esc(v)}</option>`));
+}
+function table(rows, head) {
+  return `<table><tr><th></th>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>` +
+    rows.map(r => `<tr><td>${esc(r[0])}</td>${r.slice(1).map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') + '</table>';
+}
+function barRate(id, list, color) {
+  chart(id, {type: 'bar', data: {labels: list.map(r => r.label), datasets: [{data: list.map(r => r.rate * 100), backgroundColor: color, borderRadius: 5}]},
+    options: {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, max: 100, title: {display: true, text: '% high risk'}}, x: {ticks: {maxRotation: 40}}}}});
+}
+async function load() {
+  const q = new URLSearchParams();
+  for (const k in sel) if (sel[k].value) q.set(k, sel[k].value);
+  const d = await api('/api/dashboard?' + q);
+  fillOptions(d.options);
+  $('#empty').classList.toggle('hidden', !d.empty); $('#content').classList.toggle('hidden', !!d.empty);
+  if (d.empty) return;
+  $('#k-records').textContent = fmt(d.records); $('#k-students').textContent = fmt(d.students);
+  $('#k-high').textContent = fmt(d.high); $('#k-low').textContent = fmt(d.low);
+  chart('c-dist', {type: 'doughnut', data: {labels: ['High Risk', 'Low Risk'], datasets: [{data: [d.high, d.low], backgroundColor: [COL.high, COL.low], borderWidth: 0}]},
+    options: {cutout: '62%', plugins: {legend: {position: 'bottom'}}}});
+  chart('c-module', {type: 'bar', data: {labels: d.by_module.labels, datasets: [
+    {label: 'High Risk', data: d.by_module.high, backgroundColor: COL.high, borderRadius: 4},
+    {label: 'Low Risk', data: d.by_module.low, backgroundColor: COL.low, borderRadius: 4}]},
+    options: {plugins: {legend: {position: 'bottom'}}}});
+  barRate('c-age', d.by_age, COL.blue); barRate('c-edu', d.by_education, COL.teal);
+  chart('c-hist', {type: 'bar', data: {labels: d.hist.labels, datasets: [
+    {label: 'High Risk', data: d.hist.high, backgroundColor: COL.high + 'cc'},
+    {label: 'Low Risk', data: d.hist.low, backgroundColor: COL.low + 'cc'}]},
+    options: {plugins: {legend: {position: 'bottom'}}, scales: {x: {stacked: true, title: {display: true, text: 'Average score'}}, y: {stacked: true}}}});
+  // d.engagement is {feature: {risk_level: mean}}
+  const eng = d.engagement, f = (k, lvl) => eng[k][lvl] === undefined ? '-' : fmt(eng[k][lvl]);
+  $('#t-eng').innerHTML = table(Object.keys(eng).map(k => [k.replace(/_/g, ' '), f(k, 'High Risk'), f(k, 'Low Risk')]), ['High Risk', 'Low Risk']);
+  const a = d.assessment, ak = Object.keys(a);
+  $('#t-ass').innerHTML = table(Object.keys(a[ak[0]]).map(s => [s, ...ak.map(k => a[k][s])]), ak.map(k => k.replace(/_/g, ' ')));
+}
+Object.values(sel).forEach(s => s.addEventListener('change', load));
+$('#reset').addEventListener('click', () => { Object.values(sel).forEach(s => s.value = ''); load(); });
+load().catch(e => alert(e.message));
+</script>
+{% endblock %}

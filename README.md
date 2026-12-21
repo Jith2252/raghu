@@ -1,7 +1,7 @@
 # Intelligent Academic Risk Prediction and Student Support Assistant
 
 M.Tech project: machine-learning risk classification, SHAP explanations, rule-based support
-recommendations and a RAG assistant, delivered as a Streamlit app deployable on Heroku.
+recommendations and a RAG assistant, delivered as a multi-page Flask website deployable on Heroku.
 
 > **Scope statement.** The model performs **academic risk classification using full-course
 > aggregate features**. It is *not* a genuine early-warning system, because assessment and VLE
@@ -33,7 +33,7 @@ flowchart LR
   B --> C[(master_dataset.csv)]
   C --> D[model_training.py: grouped split, 3 models, CV, evaluation]
   D --> E[models/best_model.joblib + reports/]
-  E --> F[Streamlit app.py]
+  E --> F[Flask app.py + templates + JS]
   C --> F
   F --> G[prediction.py]
   F --> H[explainability.py - SHAP]
@@ -42,7 +42,7 @@ flowchart LR
 ```
 
 ## 5. Technology stack
-Python 3.12, pandas, scikit-learn, XGBoost (optional), SHAP, Streamlit, Plotly, Matplotlib,
+Python 3.12, pandas, scikit-learn, XGBoost (optional), SHAP, Flask, Gunicorn, Chart.js (HTML/CSS/JS front end), Matplotlib,
 pypdf, joblib, pytest. Heroku (Python buildpack).
 
 ## 6. Data preprocessing
@@ -105,7 +105,7 @@ _To be added after the first deployment (not included, to avoid fabricated image
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python -m src.model_training        # trains models, writes models/ and reports/
-streamlit run app.py
+flask --app app run
 python -m pytest tests
 ```
 
@@ -118,7 +118,7 @@ git push heroku main
 heroku logs --tail
 ```
 - `.python-version` pins Python 3.12 (the `runtime.txt` file is deprecated).
-- `Procfile` binds Streamlit to `0.0.0.0:$PORT`.
+- `Procfile` runs Gunicorn, which binds to Heroku's `$PORT` automatically.
 - `bin/post_compile` trains the models during the build, so artifacts exist at runtime
   (the dyno filesystem is ephemeral; Heroku has no free dynos, so check current pricing).
 

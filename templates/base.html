@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Academic Risk Assistant{% endblock %} | Intelligent Academic Risk Prediction</title>
+  <meta name="description" content="Machine-learning academic risk prediction with SHAP explanations, support recommendations and a RAG assistant.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</head>
+<body>
+<header class="nav">
+  <div class="container">
+    <a class="brand" href="/"><span class="logo">&#127891;</span> Academic Risk Assistant</a>
+    <button class="burger" id="burger" aria-label="Menu">&#9776;</button>
+    <ul id="menu">
+      {% for key, href, label in pages %}
+      <li><a href="{{ href }}" class="{{ 'active' if key == active else '' }}">{{ label }}</a></li>
+      {% endfor %}
+    </ul>
+  </div>
+</header>
+<main>{% block content %}{% endblock %}</main>
+<footer>
+  <div class="container foot">
+    <div><h4>Intelligent Academic Risk Prediction and Student Support Assistant</h4>
+      <p>M.Tech project. Machine learning, SHAP explainability and retrieval-augmented support, built on the
+        Open University Learning Analytics Dataset (OULAD).</p></div>
+    <div><h4>Explore</h4><p><a href="/dashboard">Dashboard</a><br><a href="/predict">Risk Prediction</a><br>
+      <a href="/models">Model Performance</a><br><a href="/assistant">Assistant</a></p></div>
+    <div><h4>Project</h4><p><a href="/about">Methodology</a><br>
+      <a href="https://github.com/Jith2252/raghu">Source code</a></p></div>
+  </div>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

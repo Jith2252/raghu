@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Explainability{% endblock %}
+{% block content %}
+<div class="page-head"><div class="container"><h1>Explainability (SHAP)</h1>
+  <p>See what drives the model globally and for an individual student.</p></div></div>
+<section class="block container">
+  <div class="card"><h3>How to read SHAP</h3>
+    <p>A SHAP value is how much a feature moved this prediction away from the average. <span class="tag high">Red / positive</span>
+      values push the probability of High Risk <b>up</b>; <span class="tag low">green / negative</span> values push it <b>down</b>.
+      They describe the model's behaviour, not proven causes.</p></div>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card"><h3>Global feature importance</h3><p class="small muted">Mean absolute SHAP value over a sample of held-out students.</p>
+      <div class="chart tall"><canvas id="imp"></canvas></div></div>
+    <div class="card"><h3>SHAP summary plot</h3><p class="small muted">Each dot is a student; colour shows the feature value.</p>
+      <img class="fluid" id="summary" src="/reports/shap_summary.png" alt="SHAP summary plot"
+        onerror="this.replaceWith(Object.assign(document.createElement('p'),{textContent:'Summary plot not available.',className:'muted'}))"></div>
+  </div>
+  <div class="card" style="margin-top:18px"><h3>Explain an individual student</h3>
+    <form id="f" class="row"><div><label for="sid">Student ID</label><input id="sid" type="text" inputmode="numeric" placeholder="e.g. 11391"></div>
+      <div id="ew" class="hidden"><label for="en">Module / presentation</label><select id="en"></select></div>
+      <button class="btn" id="go" type="submit">Explain</button></form>
+    <div id="err" class="notice err hidden" style="margin-top:12px"></div>
+    <div id="one" class="hidden" style="margin-top:16px">
+      <p id="head"></p><div class="chart tall"><canvas id="shap"></canvas></div><div id="factors"></div></div></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+api('/api/models').then(({importance}) => {
+  const imp = importance.slice().reverse();
+  chart('imp', {type: 'bar', data: {labels: imp.map(r => r.feature), datasets: [{data: imp.map(r => r.mean_abs_shap), backgroundColor: COL.navy, borderRadius: 4}]},
+    options: {indexAxis: 'y', plugins: {legend: {display: false}}, scales: {x: {title: {display: true, text: 'Mean |SHAP|'}}}}});
+}).catch(() => {});
+async function run(i) {
+  $('#err').classList.add('hidden'); $('#go').disabled = true;
+  try {
+    const d = await api(`/api/predict?id=${encodeURIComponent($('#sid').value.trim())}&i=${i}`);
+    $('#en').innerHTML = d.enrolments.map(e => `<option value="${e.index}">${esc(e.module)} / ${esc(e.presentation)}</option>`).join('');
+    $('#en').value = d.selected; $('#ew').classList.toggle('hidden', d.enrolments.length < 2);
+    $('#head').innerHTML = `Predicted <span class="tag ${d.predicted === 'High Risk' ? 'high' : 'low'}">${d.predicted}</span> with P(High Risk) = <b>${pct(d.probability)}</b>`;
+    renderShap('shap', d.explanation, 15); $('#factors').innerHTML = topFactors(d.explanation);
+    $('#one').classList.remove('hidden');
+  } catch (e) { $('#err').textContent = e.message; $('#err').classList.remove('hidden'); $('#one').classList.add('hidden'); }
+  finally { $('#go').disabled = false; }
+}
+$('#f').addEventListener('submit', e => { e.preventDefault(); run(0); });
+$('#en').addEventListener('change', () => run($('#en').value));
+</script>
+{% endblock %}
