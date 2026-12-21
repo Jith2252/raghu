@@ -120,7 +120,15 @@ sent to an LLM instructed to answer only from them. Unanswerable questions retur
 "not found"; an empty folder is reported as an empty knowledge base. The documents in `knowledge_base/` (regulations, examination rules, student-support guidelines, study skills) are the only source the assistant answers from; edit or add files there to match your institution.
 
 ## 13. Screenshots
-_To be added after the first deployment (not included, to avoid fabricated images)._
+Captured from the deployed application (https://raghu-iarp-9b81296506b4.herokuapp.com/).
+
+| | |
+|---|---|
+| **Home** ![Home](docs/screenshots/01-home.png) | **Dashboard** ![Dashboard](docs/screenshots/02-dashboard.png) |
+| **Risk prediction with SHAP and support plan** ![Risk prediction](docs/screenshots/03-risk-prediction.png) | **Model performance** ![Model performance](docs/screenshots/04-model-performance.png) |
+| **Early-warning experiment** ![Early warning](docs/screenshots/05-early-warning.png) | **Explainability** ![Explainability](docs/screenshots/06-explainability.png) |
+| **Support assistant** ![Assistant](docs/screenshots/07-assistant.png) | **Dataset upload** ![Upload](docs/screenshots/08-upload.png) |
+| **About and methodology** ![About](docs/screenshots/09-about.png) | **Mobile layout** ![Mobile](docs/screenshots/10-mobile-prediction.png) |
 
 ## 14. Local installation
 ```bash
