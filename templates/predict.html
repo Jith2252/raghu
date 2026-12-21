@@ -20,14 +20,15 @@
     <div class="grid g2" style="margin-top:18px">
       <div class="card center"><h3>Predicted risk</h3><div id="gauge"></div>
         <div class="verdict" id="verdict"></div>
-        <p class="small muted" id="actual"></p></div>
+        <p class="small muted" id="actual"></p>
+        <hr style="border:0;border-top:1px solid var(--line);margin:14px 0"><div style="text-align:left"><h4>Key factors</h4><div id="factors"></div></div></div>
       <div class="card"><h3>Student profile</h3><div class="table-wrap" id="info"></div></div>
     </div>
     <div class="grid g2" style="margin-top:18px">
       <div class="card"><h3>Academic &amp; engagement features</h3><div class="table-wrap" id="academic"></div></div>
       <div class="card"><h3>Why this prediction?</h3>
         <p class="small muted">SHAP contribution of each feature to this student's probability of High Risk.</p>
-        <div class="chart"><canvas id="shap"></canvas></div><div id="factors"></div></div>
+        <div class="chart tall"><canvas id="shap"></canvas></div></div>
     </div>
     <div class="card" style="margin-top:18px"><h3>Suggested support</h3><div id="recs"></div></div>
     <details class="card" style="margin-top:18px"><summary><b>What do these terms mean?</b></summary>
@@ -59,6 +60,7 @@ async function run(i) {
     $('#verdict').innerHTML = `<span class="tag ${hi ? 'high' : 'low'}" style="font-size:1.05rem;padding:.3rem 1rem">${d.predicted}</span>`;
     $('#actual').textContent = `Recorded outcome in the dataset: ${d.actual}. The black tick on the gauge marks the 50% decision threshold.`;
     $('#info').innerHTML = kvTable(d.info); $('#academic').innerHTML = kvTable(d.academic);
+    els.result.classList.remove('hidden');   // show first: Chart.js measures a hidden canvas as 0x0
     renderShap('shap', d.explanation, 10); $('#factors').innerHTML = topFactors(d.explanation);
     renderRecs($('#recs'), d.recommendations, d.disclaimer);
     els.result.classList.remove('hidden');

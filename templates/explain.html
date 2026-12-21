@@ -38,8 +38,8 @@ async function run(i) {
     $('#en').innerHTML = d.enrolments.map(e => `<option value="${e.index}">${esc(e.module)} / ${esc(e.presentation)}</option>`).join('');
     $('#en').value = d.selected; $('#ew').classList.toggle('hidden', d.enrolments.length < 2);
     $('#head').innerHTML = `Predicted <span class="tag ${d.predicted === 'High Risk' ? 'high' : 'low'}">${d.predicted}</span> with P(High Risk) = <b>${pct(d.probability)}</b>`;
+    $('#one').classList.remove('hidden');   // show first: Chart.js measures a hidden canvas as 0x0
     renderShap('shap', d.explanation, 15); $('#factors').innerHTML = topFactors(d.explanation);
-    $('#one').classList.remove('hidden');
   } catch (e) { $('#err').textContent = e.message; $('#err').classList.remove('hidden'); $('#one').classList.add('hidden'); }
   finally { $('#go').disabled = false; }
 }

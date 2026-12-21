@@ -174,3 +174,14 @@ footer a{color:#fff} footer h4{color:#fff}
 .logo svg{display:block}
 .chip.static{cursor:default}.chip.static:hover{background:#fff;color:var(--navy)}
 .kvlist{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ---------- mobile robustness ---------- */
+html,body{max-width:100%;overflow-x:hidden}
+.badge{max-width:100%;white-space:normal}
+canvas,img,svg,video{max-width:100%}
+.card{min-width:0}.grid>*{min-width:0}
+@media(max-width:640px){
+  .hero h1{font-size:1.7rem}.page-head h1{font-size:1.5rem}
+  .btn{padding:.65rem 1rem}.row>*{min-width:100%}
+  .container{padding:0 14px}
+}
