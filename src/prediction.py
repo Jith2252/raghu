@@ -25,7 +25,8 @@ def predict(pipeline, df: pd.DataFrame) -> pd.DataFrame:
     require_valid(df)
     proba = pipeline.predict_proba(df[FEATURES])[:, 1]
     out = pd.DataFrame({"risk_probability": proba}, index=df.index)
-    out["predicted_risk"] = (proba >= THRESHOLD).map({True: "High Risk", False: "Low Risk"})
+    out["predicted_risk"] = pd.Series(proba >= THRESHOLD, index=df.index).map(
+        {True: "High Risk", False: "Low Risk"})
     return out
 
 
