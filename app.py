@@ -133,6 +133,14 @@ def report_file(name):
     return send_from_directory(REPORTS, name)
 
 
+@app.get("/samples/<path:name>")
+def sample_file(name):
+    """Serve the sample CSVs used to demo the Upload page (CSV only)."""
+    if not name.lower().endswith(".csv"):
+        abort(404)
+    return send_from_directory(ROOT / "data" / "samples", name, as_attachment=True)
+
+
 @app.errorhandler(prediction.ModelNotFoundError)
 def model_missing(exc):
     return jsonify(error=str(exc)), 503

@@ -98,3 +98,23 @@ def test_upload_valid_file_scored(client, monkeypatch):
                     content_type="multipart/form-data")
     d = r.get_json()
     assert r.status_code == 200 and d["rows"] == 20 and d["high"] + d["low"] == 20
+
+
+def test_widget_present_except_on_assistant_page(client):
+    assert b"cw-fab" in client.get("/dashboard").data
+    assert b"cw-fab" not in client.get("/assistant").data
+
+
+def test_sample_files_served_and_csv_only(client):
+    assert client.get("/samples/sample_valid_students.csv").status_code == 200
+    assert client.get("/samples/../app.py").status_code == 404
+    assert client.get("/samples/x.txt").status_code == 404
+
+
+def test_sample_valid_file_passes_validation_and_broken_ones_fail():
+    import pandas as pd
+    from src.preprocessing import ROOT, validate_dataframe
+    d = ROOT / "data" / "samples"
+    assert validate_dataframe(pd.read_csv(d / "sample_valid_students.csv")) == []
+    assert validate_dataframe(pd.read_csv(d / "sample_missing_columns.csv"))
+    assert validate_dataframe(pd.read_csv(d / "sample_non_numeric_values.csv"))

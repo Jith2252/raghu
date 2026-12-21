@@ -35,6 +35,17 @@
       <a href="https://github.com/Jith2252/raghu">Source code</a></p></div>
   </div>
 </footer>
+{% if active != 'assistant' %}
+<button id="cw-fab" class="cw-fab" aria-label="Open support assistant" title="Ask the support assistant">&#128172;</button>
+<div id="cw-panel" class="cw-panel hidden" role="dialog" aria-label="Support assistant">
+  <div class="cw-head"><b>Support Assistant</b><button id="cw-close" aria-label="Close">&times;</button></div>
+  <div class="cw-msgs" id="cw-msgs"><div class="msg bot">Hi! Ask me about attendance, exams, grading, assignments or study support.
+    I answer only from the knowledge-base documents.</div></div>
+  <form id="cw-form"><input id="cw-q" type="text" maxlength="500" placeholder="Type your question..." autocomplete="off" required>
+    <button class="btn" type="submit">Send</button></form>
+</div>
+<script src="{{ url_for('static', filename='js/widget.js') }}"></script>
+{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>
