@@ -56,11 +56,11 @@ api('/api/models').then(({metrics: m, importance}) => {
       {label: 'Chance', data: [{x: 0, y: 0}, {x: 1, y: 1}], borderColor: '#aab4c2', borderDash: [6, 6], pointRadius: 0}]},
     options: {parsing: false, scales: {x: {type: 'linear', min: 0, max: 1, title: {display: true, text: 'False positive rate'}},
       y: {min: 0, max: 1, title: {display: true, text: 'True positive rate'}}}, plugins: {legend: {position: 'bottom'}}}});
-  const imp = importance.slice().reverse();
+  const imp = importance.slice();
   chart('imp', {type: 'bar', data: {labels: imp.map(r => label(r.feature)), datasets: [{data: imp.map(r => r.mean_abs_shap), backgroundColor: COL.navy, borderRadius: 4}]},
     options: {indexAxis: 'y', plugins: {legend: {display: false}}}});
   const a = m.ablation_without_late_knowledge_features;
-  $('#abl').innerHTML = `<b>${esc(a.model)}</b> retrained without <code>${a.removed_features.map(esc).join(', ')}</code>:
+  $('#abl').innerHTML = `<b>${esc(a.model)}</b> retrained without ${a.removed_features.map(f => '<b>' + esc(label(f)) + '</b>').join(', ')}:
     accuracy <b>${a.accuracy.toFixed(3)}</b>, F1 <b>${a.f1.toFixed(3)}</b>, ROC-AUC <b>${a.roc_auc.toFixed(3)}</b>.`;
 }).catch(e => { const x = $('#err'); x.textContent = e.message; x.classList.remove('hidden'); });
 </script>

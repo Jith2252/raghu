@@ -51,9 +51,12 @@ function table(rows, head) {
   return `<table><tr><th></th>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>` +
     rows.map(r => `<tr><td>${esc(r[0])}</td>${r.slice(1).map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') + '</table>';
 }
+/* Horizontal bars (long category names stay readable), highest-risk group first. */
 function barRate(id, list, color) {
-  chart(id, {type: 'bar', data: {labels: list.map(r => r.label), datasets: [{data: list.map(r => r.rate * 100), backgroundColor: color, borderRadius: 5}]},
-    options: {plugins: {legend: {display: false}}, scales: {y: {beginAtZero: true, max: 100, title: {display: true, text: '% high risk'}}, x: {ticks: {maxRotation: 40}}}}});
+  const rows = list.slice().sort((a, b) => b.rate - a.rate);
+  chart(id, {type: 'bar', data: {labels: rows.map(r => r.label), datasets: [{data: rows.map(r => r.rate * 100), backgroundColor: color, borderRadius: 5}]},
+    options: {indexAxis: 'y', plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => c.parsed.x.toFixed(1) + '% high risk'}}},
+      scales: {x: {beginAtZero: true, max: 100, title: {display: true, text: '% of enrolments that are high risk'}}}}});
 }
 async function load() {
   const q = new URLSearchParams();
@@ -79,7 +82,7 @@ async function load() {
   const eng = d.engagement, f = (k, lvl) => eng[k][lvl] === undefined ? '-' : fmt(eng[k][lvl]);
   $('#t-eng').innerHTML = table(Object.keys(eng).map(k => [label(k), f(k, 'High Risk'), f(k, 'Low Risk')]), ['High Risk', 'Low Risk']);
   const a = d.assessment, ak = Object.keys(a);
-  $('#t-ass').innerHTML = table(Object.keys(a[ak[0]]).map(s => [s, ...ak.map(k => a[k][s])]), ak.map(k => label(k)));
+  $('#t-ass').innerHTML = table(Object.keys(a[ak[0]]).map(s => [{'50%': 'median', std: 'std. dev.'}[s] || s, ...ak.map(k => a[k][s])]), ak.map(k => label(k)));
 }
 Object.values(sel).forEach(s => s.addEventListener('change', load));
 $('#reset').addEventListener('click', () => { Object.values(sel).forEach(s => s.value = ''); load(); });

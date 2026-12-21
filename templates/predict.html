@@ -45,6 +45,8 @@ const els = {sid: $('#sid'), enrol: $('#enrol'), wrap: $('#enrol-wrap'), err: $(
 $('#examples').addEventListener('click', e => { if (e.target.dataset.id) { els.sid.value = e.target.dataset.id; run(0); } });
 $('#search').addEventListener('submit', e => { e.preventDefault(); run(0); });
 els.enrol.addEventListener('change', () => run(els.enrol.value));
+const qid = new URLSearchParams(location.search).get('id');
+if (qid) { els.sid.value = qid; run(0); }
 
 async function run(i) {
   els.err.classList.add('hidden'); els.go.disabled = true; els.go.textContent = 'Analysing...';

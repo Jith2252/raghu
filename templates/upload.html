@@ -27,7 +27,8 @@
     <p><a class="btn outline" href="/samples/sample_valid_students.csv">Valid file (200 students)</a>
       <a class="btn outline" href="/samples/sample_missing_columns.csv">Missing columns (fails)</a>
       <a class="btn outline" href="/samples/sample_non_numeric_values.csv">Non-numeric values (fails)</a></p></div>
-  <div class="card" style="margin-top:18px"><h3>Required columns</h3><p class="small muted" id="cols">Shown if validation fails.</p></div>
+  <div class="card" style="margin-top:18px"><h3>Required columns</h3><p class="small muted">The file must contain these columns (extra columns are kept in the output):</p>
+    <div class="chips">{% for f in features %}<span class="chip static">{{ f }}</span>{% endfor %}</div></div>
 </section>
 {% endblock %}
 {% block scripts %}
@@ -47,7 +48,6 @@ $('#f').addEventListener('submit', async e => {
   } catch (err) {
     const p = err.data && err.data.problems;
     box('err', p ? '<b>Validation failed:</b><ul>' + p.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>' : esc(err.message));
-    if (err.data && err.data.required) $('#cols').textContent = err.data.required.join(', ');
   } finally { $('#go').disabled = false; }
 });
 $('#dl').addEventListener('click', async () => {

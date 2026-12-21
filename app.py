@@ -35,6 +35,7 @@ def _json_default(o):
 
 
 app.json.default = _json_default
+app.json.sort_keys = False  # keep our intended ordering of API keys/rows
 
 
 # ---------- lazy singletons (heavy objects are built once, on first use) ----------
@@ -76,8 +77,8 @@ def inject_nav():
     return {"pages": PAGES}
 
 
-def _page(name):
-    return render_template(f"{name}.html", active=name)
+def _page(name, **ctx):
+    return render_template(f"{name}.html", active=name, **ctx)
 
 
 @app.get("/")
@@ -112,7 +113,7 @@ def assistant_page():
 
 @app.get("/upload")
 def upload_page():
-    return _page("upload")
+    return _page("upload", features=FEATURES)
 
 
 @app.get("/about")

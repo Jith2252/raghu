@@ -7,14 +7,13 @@
   <div class="grid" style="grid-template-columns:2fr 1fr;gap:18px" id="layout">
     <div class="card chat">
       <div class="msgs" id="msgs">
-        <div class="msg bot">Hello! Ask me a question about regulations, examinations, assignments or study support.
-          I answer only from the documents in the knowledge base and show my sources.</div>
+        <div class="msg bot">Hello! Ask me a question about regulations, examinations, assignments or study support. I answer only from the documents in the knowledge base and show my sources.</div>
       </div>
       <form id="f"><input id="q" type="text" placeholder="Type your question..." maxlength="500" autocomplete="off" required>
         <button class="btn" id="send" type="submit">Send</button></form>
     </div>
     <div>
-      <div class="card"><h3>Try asking</h3><div class="chips" id="sugg" style="flex-direction:column;align-items:flex-start"></div></div>
+      <div class="card"><h3>Try asking</h3><div class="chips col" id="sugg"></div></div>
       <div class="card" style="margin-top:18px"><h3>Knowledge base</h3><p class="small muted" id="kb">Loading...</p></div>
     </div>
   </div>
