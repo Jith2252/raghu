@@ -95,8 +95,8 @@ positive SHAP contribution for that student. Suggestions are not diagnoses.
 `src/rag_assistant.py`: ingest `.txt/.md/.pdf` from `knowledge_base/`, chunk (120 words, 30 overlap),
 BM25 retrieval, extractive answer with sources. If `ANTHROPIC_API_KEY` is set, the passages are
 sent to an LLM instructed to answer only from them. Unanswerable questions return
-"not found"; an empty folder is reported as an empty knowledge base. **The knowledge base ships
-empty: add your institution's real documents.**
+"not found"; an empty folder is reported as an empty knowledge base. **The shipped documents are generic study-skills and tool-explanation guides, not institutional
+policy: add your institution's real regulations to `knowledge_base/`.**
 
 ## 13. Screenshots
 _To be added after the first deployment (not included, to avoid fabricated images)._
@@ -127,3 +127,10 @@ heroku logs --tail
 Time-windowed early-warning features and fair comparison with this baseline; probability
 calibration; fairness analysis across demographic groups; vector-embedding retrieval; persistent
 storage for uploads/knowledge base; authentication.
+
+## Documentation
+- [System walkthrough for supervisor](docs/SYSTEM_EXPLAINED.md)
+- [Methodology and results](docs/METHODOLOGY_AND_RESULTS.md)
+- [Data dictionary](docs/DATA_DICTIONARY.md)
+- [User guide](docs/USER_GUIDE.md)
+- [Deployment](docs/DEPLOYMENT.md)

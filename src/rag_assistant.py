@@ -18,6 +18,7 @@ KB_DIR = ROOT / "knowledge_base"
 SUPPORTED = {".txt", ".md", ".pdf"}
 IGNORED = {"readme.md"}
 MIN_SCORE = 1.0  # below this the question is treated as not covered by the documents
+MIN_COVERAGE = 0.5  # share of the question's key terms a passage must contain
 STOP = set("a an the of to in on for and or is are was were be do does can i my me you your what how "
            "when where which with at by from it this that as if about".split())
 
@@ -78,7 +79,10 @@ class KnowledgeBase:
             tf = Counter(c.tokens)
             s = sum(self.idf.get(t, 0) * tf[t] * (k1 + 1) /
                     (tf[t] + k1 * (1 - b + b * len(c.tokens) / self.avgdl)) for t in q if t in tf)
-            if s > 0:
+            # Coverage guard: a passage matching only one word of a multi-word question
+            # is not an answer, so it is dropped rather than shown as one.
+            coverage = sum(t in tf for t in set(q)) / len(set(q)) if q else 0
+            if s > 0 and coverage >= MIN_COVERAGE:
                 scored.append((s, c))
         return sorted(scored, key=lambda x: -x[0])[:k]
 

@@ -29,3 +29,9 @@ def test_retrieval_returns_relevant_source_and_sources(tmp_path, monkeypatch):
 def test_unrelated_question_is_not_answered(tmp_path):
     (tmp_path / "exams.txt").write_text("Students must bring photo identification to the examination.")
     assert rag.answer(rag.KnowledgeBase(tmp_path), "quantum chromodynamics lagrangian")["mode"] == "not_found"
+
+
+def test_partial_keyword_match_is_not_an_answer(tmp_path):
+    (tmp_path / "exams.txt").write_text("Students must bring photo identification to the examination exam hall.")
+    res = rag.answer(rag.KnowledgeBase(tmp_path), "What is the exam retake fee?")
+    assert res["mode"] == "not_found"
