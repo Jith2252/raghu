@@ -16,9 +16,19 @@ RISK_COLORS = {"High Risk": "#c0392b", "Low Risk": "#2e8b57"}
 
 st.set_page_config(page_title="Academic Risk Prediction", page_icon="🎓", layout="wide")
 st.markdown("""<style>
-.block-container{padding-top:1.5rem}
-div[data-testid="stMetric"]{background:#f0f4f8;border-left:4px solid #1f4e79;padding:.6rem .9rem;border-radius:6px}
-h1,h2,h3{color:#1f4e79}
+.block-container{padding-top:1rem;max-width:1250px}
+.hero{background:linear-gradient(120deg,#12365a 0%,#1f4e79 55%,#2f78b5 100%);color:#fff;
+  padding:1.2rem 1.5rem;border-radius:12px;margin-bottom:1rem}
+.hero h1{color:#fff;font-size:1.55rem;margin:0 0 .25rem 0;padding:0}
+.hero p{margin:0;opacity:.9;font-size:.95rem}
+div[data-testid="stMetric"]{background:#f0f4f8;border-left:4px solid #1f4e79;padding:.6rem .9rem;
+  border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+div[data-testid="stMetric"] *{color:#1b2a3a !important}
+h2,h3{color:#1f4e79}
+.card{border:1px solid #d9e2ec;border-radius:10px;padding:.9rem 1.1rem;background:#fff;height:100%}
+.card h4{margin:.1rem 0 .4rem 0;color:#1f4e79}
+.pill{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-size:.8rem;color:#fff}
+@media (max-width:640px){.hero h1{font-size:1.2rem}.block-container{padding:.6rem}}
 </style>""", unsafe_allow_html=True)
 
 
@@ -71,15 +81,75 @@ def explanation_for(row: pd.DataFrame):
 
 
 def risk_badge(label: str, prob: float):
+    """Gauge of P(High Risk) with 0-33 / 33-66 / 66-100 colour bands, plus a label pill."""
     color = RISK_COLORS[label]
-    st.markdown(f"<div style='padding:.8rem;border-radius:8px;background:{color};color:white;"
-                f"font-size:1.3rem'>Predicted: <b>{label}</b> &nbsp;|&nbsp; P(High Risk) = "
-                f"<b>{prob:.1%}</b></div>", unsafe_allow_html=True)
+    g, t = st.columns([1, 1])
+    fig = go.Figure(go.Indicator(
+        mode="gauge+number", value=prob * 100, number={"suffix": "%", "valueformat": ".1f"},
+        title={"text": "Probability of High Risk"},
+        gauge={"axis": {"range": [0, 100]}, "bar": {"color": color},
+               "steps": [{"range": [0, 33], "color": "#d5efe0"}, {"range": [33, 66], "color": "#fbeccb"},
+                         {"range": [66, 100], "color": "#f5d0cc"}],
+               "threshold": {"line": {"color": "#1b2a3a", "width": 3}, "value": 50}}))
+    fig.update_layout(height=260, margin=dict(l=20, r=20, t=50, b=10))
+    g.plotly_chart(fig, use_container_width=True)
+    t.markdown(f"<div style='padding-top:2.2rem'><span class='pill' style='background:{color};"
+               f"font-size:1.1rem;padding:.35rem 1rem'>{label}</span>"
+               f"<p style='margin-top:.8rem'>The model estimates a <b>{prob:.1%}</b> probability that this "
+               f"enrolment ends in Fail or Withdrawn. The black line marks the 50% decision threshold.</p></div>",
+               unsafe_allow_html=True)
+
+
+def render_recommendations(row: pd.DataFrame, df: pd.DataFrame, exp: pd.DataFrame):
+    recs = recommendations.generate_recommendations(row.iloc[0], df, exp)
+    for r in recs:
+        tag = "supported by model explanation" if r["model_supported"] else "based on feature thresholds"
+        with st.expander(f"{r['area']}  -  {tag}", expanded=True):
+            st.markdown(f"**Evidence:** {r['evidence']}")
+            st.markdown(f"**Suggestion:** {r['recommendation']}")
+    st.caption(recommendations.DISCLAIMER)
+
+
+def page_overview(df):
+    st.header("Overview")
+    st.write("This application classifies student enrolments as **High Risk** (Fail/Withdrawn) or "
+             "**Low Risk** (Pass/Distinction) from the Open University Learning Analytics Dataset, explains "
+             "each prediction with SHAP, suggests study support, and answers questions from the "
+             "institution's documents.")
+    m = load_metrics()
+    c = st.columns(4)
+    c[0].metric("Enrolment records", f"{len(df):,}")
+    c[1].metric("Distinct students", f"{df['id_student'].nunique():,}")
+    if m:
+        best = m["models"][m["best_model"]]
+        c[2].metric("Best model", m["best_model"])
+        c[3].metric("Held-out ROC-AUC", f"{best['roc_auc']:.3f}")
+    st.subheader("How it works")
+    cards = [("1. Data", "OULAD tables cleaned and merged into one row per enrolment."),
+             ("2. Models", "Logistic Regression, Random Forest and XGBoost compared on held-out students."),
+             ("3. Explain", "SHAP shows which factors raise or lower each student's risk."),
+             ("4. Support", "Recommendations are tied to the student's measured activity."),
+             ("5. Assistant", "A document-grounded chatbot answers academic questions with sources.")]
+    for col, (title, text) in zip(st.columns(len(cards)), cards):
+        col.markdown(f"<div class='card'><h4>{title}</h4>{text}</div>", unsafe_allow_html=True)
+    st.info("**Scope:** features are full-course aggregates, so this is academic risk classification, "
+            "not a genuine early-warning system. Use the sidebar to explore each section.")
 
 
 # ---------- pages ----------
 def page_dashboard(df):
     st.header("Dashboard")
+    with st.expander("Filters", expanded=False):
+        f1, f2, f3 = st.columns(3)
+        mods = f1.multiselect("Module", sorted(df.code_module.unique()))
+        pres = f2.multiselect("Presentation", sorted(df.code_presentation.unique()))
+        gen = f3.multiselect("Gender", sorted(df.gender.unique()))
+    for col, sel in (("code_module", mods), ("code_presentation", pres), ("gender", gen)):
+        if sel:
+            df = df[df[col].isin(sel)]
+    if df.empty:
+        st.warning("No records match the selected filters.")
+        return
     counts = df["risk_level"].value_counts()
     c = st.columns(4)
     c[0].metric("Total enrollment records", f"{len(df):,}")
@@ -127,8 +197,11 @@ def page_prediction(df):
     res = prediction.predict(get_model(), row).iloc[0]
     risk_badge(res["predicted_risk"], res["risk_probability"])
     st.caption(f"Actual recorded outcome in dataset: {info['risk_level']}")
+    exp = explanation_for(row)
     st.subheader("Why this prediction? (SHAP)")
-    show_explanation(explanation_for(row))
+    show_explanation(exp)
+    st.subheader("Suggested support")
+    render_recommendations(row, df, exp)
 
 
 def show_explanation(exp: pd.DataFrame, n: int = 10):
@@ -208,13 +281,7 @@ def page_recommendations(df):
         return
     res = prediction.predict(get_model(), row).iloc[0]
     risk_badge(res["predicted_risk"], res["risk_probability"])
-    recs = recommendations.generate_recommendations(row.iloc[0], df, explanation_for(row))
-    for r in recs:
-        tag = "supported by model explanation" if r["model_supported"] else "based on feature thresholds"
-        with st.expander(f"{r['area']}  -  {tag}", expanded=True):
-            st.markdown(f"**Evidence:** {r['evidence']}")
-            st.markdown(f"**Suggestion:** {r['recommendation']}")
-    st.caption(recommendations.DISCLAIMER)
+    render_recommendations(row, df, explanation_for(row))
 
 
 def page_chatbot():
@@ -226,13 +293,29 @@ def page_chatbot():
         st.caption(f"{len(kb.chunks)} passages indexed. Answers come only from your documents.")
     if "chat" not in st.session_state:
         st.session_state.chat = []
+    suggestions = ["What is the minimum attendance required?", "How is CGPA calculated?",
+                   "What is the penalty for malpractice in examination?",
+                   "What is the penalty for late assignment submission?",
+                   "How can I plan my study time?"]
+    st.caption("Try a question:")
+    picked = None
+    for col, s in zip(st.columns(len(suggestions)), suggestions):
+        if col.button(s, key=f"sugg_{s}", use_container_width=True):
+            picked = s
+    top = st.columns([6, 1])[1]
+    if top.button("Clear chat") and st.session_state.chat:
+        st.session_state.chat = []
+        st.rerun()
     for m in st.session_state.chat:
         with st.chat_message(m["role"]):
             st.markdown(m["content"])
+            if m.get("sources"):
+                names = ", ".join(sorted({s["source"] for s in m["sources"]}))
+                st.caption(f"Sources: {names}")
             for s in m.get("sources", []):
-                with st.expander(f"Source: {s['source']} (score {s['score']})"):
+                with st.expander(f"Passage from {s['source']} (relevance {s['score']})"):
                     st.write(s["text"])
-    q = st.chat_input("Ask about regulations, assignments, exams, support...")
+    q = st.chat_input("Ask about regulations, assignments, exams, support...") or picked
     if q:
         st.session_state.chat.append({"role": "user", "content": q})
         res = rag_assistant.answer(kb, q)
@@ -278,24 +361,29 @@ def page_upload():
 
 # ---------- main ----------
 def main():
-    st.title("🎓 Intelligent Academic Risk Prediction and Student Support Assistant")
+    st.markdown("<div class='hero'><h1>🎓 Intelligent Academic Risk Prediction and Student Support "
+                "Assistant</h1><p>Machine learning, SHAP explainability and a RAG assistant "
+                "- M.Tech project</p></div>", unsafe_allow_html=True)
     try:
         df = get_data()
     except FileNotFoundError:
         st.error(f"Dataset not found at {DATA_PATH}")
         return
-    pages = ["Dashboard", "Student Risk Prediction", "Model Performance", "SHAP Explainability",
+    pages = ["Overview", "Dashboard", "Student Risk Prediction", "Model Performance", "SHAP Explainability",
              "Support Recommendations", "Academic Support Chatbot", "Dataset Upload"]
     page = st.sidebar.radio("Navigation", pages)
     st.sidebar.caption("OULAD-based project. Model: full-course aggregate risk classification.")
-    needs_model = page in (pages[1], pages[3], pages[4], pages[6])
+    needs_model = page in ("Student Risk Prediction", "SHAP Explainability", "Support Recommendations",
+                           "Dataset Upload")
     if needs_model:
         try:
             get_model()
         except prediction.ModelNotFoundError as exc:
             st.error(str(exc))
             return
-    if page == "Dashboard":
+    if page == "Overview":
+        page_overview(df)
+    elif page == "Dashboard":
         page_dashboard(df)
     elif page == "Student Risk Prediction":
         page_prediction(df)
