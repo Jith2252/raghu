@@ -54,7 +54,9 @@ function table(rows, head) {
 /* Horizontal bars (long category names stay readable), highest-risk group first. */
 function barRate(id, list, color) {
   const rows = list.slice().sort((a, b) => b.rate - a.rate);
-  chart(id, {type: 'bar', data: {labels: rows.map(r => r.label), datasets: [{data: rows.map(r => r.rate * 100), backgroundColor: color, borderRadius: 5}]},
+  // Wrap long category names onto several short lines so Chart.js never clips them.
+  const wrap = t => t.split(' ').reduce((ls, w) => { const l = ls[ls.length - 1]; (l && (l + ' ' + w).length <= 14) ? ls[ls.length - 1] = l + ' ' + w : ls.push(w); return ls; }, []);
+  chart(id, {type: 'bar', data: {labels: rows.map(r => wrap(r.label)), datasets: [{data: rows.map(r => r.rate * 100), backgroundColor: color, borderRadius: 5}]},
     options: {indexAxis: 'y', plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => c.parsed.x.toFixed(1) + '% high risk'}}},
       scales: {x: {beginAtZero: true, max: 100, title: {display: true, text: '% of enrolments that are high risk'}}}}});
 }
