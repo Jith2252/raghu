@@ -19,7 +19,7 @@ def client():
 
 
 @pytest.mark.parametrize("path", ["/", "/dashboard", "/predict", "/models", "/explainability",
-                                  "/assistant", "/upload", "/about", "/healthz"])
+                                  "/assistant", "/upload", "/about", "/healthz", "/early-warning"])
 def test_pages_render(client, path):
     assert client.get(path).status_code == 200
 
@@ -118,3 +118,15 @@ def test_sample_valid_file_passes_validation_and_broken_ones_fail():
     assert validate_dataframe(pd.read_csv(d / "sample_valid_students.csv")) == []
     assert validate_dataframe(pd.read_csv(d / "sample_missing_columns.csv"))
     assert validate_dataframe(pd.read_csv(d / "sample_non_numeric_values.csv"))
+
+
+def test_early_warning_api(client):
+    r = client.get("/api/early-warning")
+    if r.status_code == 503:
+        pytest.skip("early-warning report not generated in this environment")
+    d = r.get_json()
+    assert [c["day"] for c in d["cutoffs"]] == [30, 60, 90]
+    for c in d["cutoffs"]:
+        assert c["models"] and 0.5 <= c["full_course_baseline"]["roc_auc"] <= 1
+        for m in c["models"].values():
+            assert all(0 <= m[k] <= 1 for k in ("accuracy", "precision", "recall", "f1", "roc_auc"))

@@ -4,6 +4,8 @@
 set -e
 echo "-----> Training models (src.model_training)"
 python -m src.model_training
+echo "-----> Early-warning comparison (src.early_warning)"
+python -m src.early_warning || echo "WARNING: early-warning step failed - see output above"
 echo "-----> Running test suite (non-fatal)"
 pip install -q pytest
 python -m pytest -q tests || echo "WARNING: some tests failed - see output above"

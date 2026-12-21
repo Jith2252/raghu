@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Early Warning{% endblock %}
+{% block content %}
+<div class="page-head"><div class="container"><h1>Early-Warning Experiment</h1>
+  <p>What can be predicted using only the first 30, 60 or 90 days of a course, compared fairly with the full-course model.</p></div></div>
+<section class="block container">
+  <div class="notice info"><b>Why this matters.</b> The main model uses full-course totals, so part of its accuracy comes from activity that happens
+    <i>after</i> the point where anyone could act. Here every feature uses only records dated on or before the cutoff day.</div>
+  <div id="err" class="notice err hidden" style="margin-top:16px"></div>
+  <div id="body" class="hidden">
+    <div class="card" style="margin-top:18px"><h3>Held-out performance by cutoff</h3>
+      <p class="small muted">Higher is better. Each point is measured on students never seen in training.</p>
+      <div class="tabs" id="metric-tabs"></div>
+      <div class="chart tall"><canvas id="cmp"></canvas></div></div>
+    <div class="card" style="margin-top:18px"><h3>Detailed results</h3>
+      <div class="table-wrap"><table id="tbl"></table></div>
+      <p class="small muted" id="cohort"></p></div>
+    <div class="card" style="margin-top:18px"><h3>How the comparison is made fair</h3><ul id="design"></ul></div>
+    <div class="card" style="margin-top:18px"><h3>Reading the results</h3><div id="reading"></div></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const MET = {roc_auc: 'ROC-AUC', f1: 'F1', recall: 'Recall (High Risk)', precision: 'Precision', accuracy: 'Accuracy'};
+let DATA, metric = 'roc_auc';
+const NAMES = ['Logistic Regression', 'Random Forest', 'XGBoost'];
+const PALETTE = {'Logistic Regression': COL.blue, 'Random Forest': COL.teal, 'XGBoost': '#e8a317', base: COL.navy};
+function draw() {
+  const days = DATA.cutoffs.map(c => `Day ${c.day}`);
+  const sets = [...new Set(DATA.cutoffs.flatMap(c => Object.keys(c.models)))].map(n => ({
+    label: n, data: DATA.cutoffs.map(c => c.models[n] ? c.models[n][metric] : null), backgroundColor: PALETTE[n] || COL.gray, borderRadius: 4}));
+  sets.push({label: 'Full-course model (same students)', data: DATA.cutoffs.map(c => c.full_course_baseline[metric]),
+    backgroundColor: PALETTE.base, borderRadius: 4});
+  chart('cmp', {type: 'bar', data: {labels: days, datasets: sets},
+    options: {plugins: {legend: {position: 'bottom'}, tooltip: {callbacks: {label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(3)}`}}},
+      scales: {y: {min: Math.max(0, Math.floor((Math.min(...sets.flatMap(s => s.data.filter(v => v != null))) - 0.03) * 20) / 20), max: 1,
+        title: {display: true, text: MET[metric]}}}}});
+  $$('#metric-tabs .tab').forEach(t => t.classList.toggle('active', t.dataset.m === metric));
+}
+api('/api/early-warning').then(d => {
+  DATA = d; $('#body').classList.remove('hidden');
+  $('#metric-tabs').innerHTML = Object.entries(MET).map(([k, v]) => `<button class="tab" data-m="${k}">${v}</button>`).join('');
+  $('#metric-tabs').addEventListener('click', e => { if (e.target.dataset.m) { metric = e.target.dataset.m; draw(); } });
+  draw();
+  const rows = d.cutoffs.flatMap(c => [...Object.entries(c.models).map(([n, m]) => [c.day, n, m]), [c.day, 'Full-course model (same students)', c.full_course_baseline]]);
+  $('#tbl').innerHTML = '<tr><th>Cutoff</th><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th></tr>' +
+    rows.map(([day, n, m]) => `<tr class="${n.startsWith('Full') ? 'best' : ''}"><td>Day ${day}</td><td>${esc(n)}</td>` +
+      ['accuracy', 'precision', 'recall', 'f1', 'roc_auc'].map(k => `<td>${m[k].toFixed(4)}</td>`).join('') + '</tr>').join('');
+  $('#cohort').textContent = d.cutoffs.map(c => `Day ${c.day}: ${fmt(c.n_train)} training and ${fmt(c.n_test)} held-out enrolments (${pct(c.high_risk_rate_test)} high risk).`).join('  ');
+  $('#design').innerHTML = d.design.map(x => `<li>${esc(x)}</li>`).join('');
+  const c30 = d.cutoffs[0], best = Object.entries(c30.models).sort((a, b) => b[1].roc_auc - a[1].roc_auc)[0];
+  const b30 = c30.full_course_baseline;
+  $('#reading').innerHTML = `<p>By <b>day ${c30.day}</b> the best early model (${esc(best[0])}) reaches ROC-AUC <b>${best[1].roc_auc.toFixed(3)}</b>
+    and F1 <b>${best[1].f1.toFixed(3)}</b>, against <b>${b30.roc_auc.toFixed(3)}</b> / <b>${b30.f1.toFixed(3)}</b> for the full-course model on the same students.
+    The gap shows how much of the full-course accuracy depends on activity that happens after day ${c30.day}.</p>
+    <p class="small muted">Students who had already unregistered by the cutoff are excluded, because their outcome is already known.
+    Results are from a single student-grouped split and one dataset; they are descriptive, not a guarantee for other institutions.</p>`;
+}).catch(e => { const x = $('#err'); x.textContent = e.message; x.classList.remove('hidden'); });
+</script>
+{% endblock %}

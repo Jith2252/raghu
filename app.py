@@ -68,6 +68,7 @@ def metrics():
 # ---------- pages ----------
 PAGES = [("home", "/", "Home"), ("dashboard", "/dashboard", "Dashboard"),
          ("predict", "/predict", "Risk Prediction"), ("models", "/models", "Model Performance"),
+         ("early", "/early-warning", "Early Warning"),
          ("explain", "/explainability", "Explainability"), ("assistant", "/assistant", "Assistant"),
          ("upload", "/upload", "Upload"), ("about", "/about", "About")]
 
@@ -99,6 +100,11 @@ def predict_page():
 @app.get("/models")
 def models_page():
     return _page("models")
+
+
+@app.get("/early-warning")
+def early_page():
+    return _page("early")
 
 
 @app.get("/explainability")
@@ -261,6 +267,14 @@ def api_models():
     importance = pd.read_csv(imp).head(15).to_dict(orient="records") if imp.exists() else []
     return jsonify(metrics=m, importance=importance,
                    images={n: (REPORTS / n).exists() for n in ("shap_summary.png", "feature_importance.png")})
+
+
+@app.get("/api/early-warning")
+def api_early_warning():
+    p = REPORTS / "early_warning.json"
+    if not p.exists():
+        return jsonify(error="Early-warning report not generated yet (run python -m src.early_warning)."), 503
+    return jsonify(json.loads(p.read_text()))
 
 
 @app.post("/api/chat")
